@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "appearance.schema.json",
+  "title": "Esspressive OS appearance manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "wallpaper_url", "font_cache_limit_bytes", "clock", "date"],
+  "properties": {
+    "schema": { "const": 1 },
+    "wallpaper_url": { "type": "string", "maxLength": 255, "pattern": "^https://" },
+    "palette_url": { "type": "string", "maxLength": 255, "pattern": "^https://" },
+    "font_cache_limit_bytes": { "type": "integer", "minimum": 49152, "maximum": 1048576 },
+    "clock": { "$ref": "#/$defs/face" },
+    "date": { "$ref": "#/$defs/face" },
+    "status_bar": {
+      "type": "object", "required": ["wifi", "companion"],
+      "properties": {
+        "wifi": { "$ref": "#/$defs/icon_style" },
+        "companion": { "$ref": "#/$defs/icon_style" }
+      },
+      "additionalProperties": false
+    },
+    "icon_font": { "type": "string", "minLength": 1, "maxLength": 255 },
+    "icons": {
+      "type": "object", "maxProperties": 32,
+      "additionalProperties": {
+        "type": "object", "required": ["codepoint", "size", "batch_url", "persistent"],
+        "properties": {
+          "codepoint": { "type": "integer", "minimum": 32, "maximum": 1114111 },
+          "size": { "type": "integer", "minimum": 1, "maximum": 64 },
+          "batch_url": { "type": "string", "minLength": 1, "maxLength": 256, "pattern": "^https://" },
+          "persistent": { "type": "boolean" }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "$defs": {
+    "face": {
+      "type": "object", "additionalProperties": false,
+      "required": ["family", "weight", "size", "color", "center_x", "baseline_y", "batch_url"],
+      "properties": {
+        "family": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "weight": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "size": { "type": "integer", "minimum": 1, "maximum": 64 },
+        "color": { "type": "string", "pattern": "^(#[0-9A-Fa-f]{6}|[a-z0-9_]{1,15})$" },
+        "center_x": { "type": "integer", "minimum": 0, "maximum": 239 },
+        "baseline_y": { "type": "integer", "minimum": 0, "maximum": 239 },
+        "batch_url": { "type": "string", "minLength": 1, "maxLength": 512, "pattern": "^https://" },
+        "source": { "type": "string", "minLength": 1 },
+        "meridiem": {
+          "type": "object",
+          "required": ["size", "color", "spacing", "batch_url"],
+          "properties": {
+            "size": { "type": "integer", "minimum": 1, "maximum": 64 },
+            "color": { "type": "string", "pattern": "^(#[0-9A-Fa-f]{6}|[a-z0-9_]{1,15})$" },
+            "spacing": { "type": "integer", "minimum": 0, "maximum": 32 },
+            "batch_url": { "type": "string", "minLength": 1, "maxLength": 512, "pattern": "^https://" }
+          },
+          "additionalProperties": false
+        }
+      }
+    },
+    "icon_style": {
+      "type": "object", "additionalProperties": false,
+      "required": ["size", "color", "center_x", "center_y"],
+      "properties": {
+        "size": { "type": "integer", "minimum": 1, "maximum": 64 },
+        "color": { "type": "string", "pattern": "^(#[0-9A-Fa-f]{6}|[a-z0-9_]{1,15})$" },
+        "center_x": { "type": "integer", "minimum": 0, "maximum": 239 },
+        "center_y": { "type": "integer", "minimum": 0, "maximum": 239 }
+      }
+    }
+  }
+}
