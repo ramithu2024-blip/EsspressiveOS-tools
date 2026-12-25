@@ -76,3 +76,7 @@ node --check app.js
 
 The `tests/` directory has dependency-free format, font cmap, ZIP and firmware
 compatibility checks runnable with `node --test tests/formats.test.cjs`.
+For a browser integration pass, serve the project root with any local static
+HTTP server and open `tests/browser-smoke.html`; it imports the bundled font,
+generates all font/icon batches, converts the chart wallpaper, and validates
+the resulting pack in the browser.

@@ -1,0 +1,39 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>EspOS Studio browser smoke</title>
+<style>
+body{background:#1e1e2e;color:#cdd6f4;font:16px sans-serif;padding:2rem}iframe{width:1px;height:1px;border:0}#out{white-space:pre-wrap;border:1px solid #45475a;padding:1rem;border-radius:.5rem}.ok{color:#a6e3a1}.bad{color:#f38ba8}
+</style>
+<h1>Browser integration smoke test</h1>
+<pre id="out">Loading app…</pre>
+<iframe id="app" src="../index.html"></iframe>
+<script>
+const out=document.querySelector('#out'),frame=document.querySelector('#app');
+function log(text,ok=true){out.textContent+=(out.textContent?'\n':'')+(ok?'✓ ':'✕ ')+text}
+function waitFor(fn,label,limit=10000){return new Promise((resolve,reject)=>{const start=Date.now(),check=()=>{if(fn())resolve();else if(Date.now()-start>limit)reject(Error('Timed out: '+label));else setTimeout(check,30)};check()})}
+frame.addEventListener('load',async()=>{try{
+ const w=frame.contentWindow,d=w.document;
+ d.querySelector('[data-tab="theme"]').click();
+ log('Theme route mounted: '+!!d.querySelector('#theme.shown'));
+ if(!d.querySelector('#theme.shown'))throw Error('theme route failed');
+ const response=await fetch('../assets/fonts/FantasqueSansMNerdFontMono-Regular.ttf');
+ const font=await response.arrayBuffer();
+ for(const id of ['font-clock','font-date']){const input=d.getElementById(id),transfer=new w.DataTransfer();transfer.items.add(new w.File([font],id+'.ttf',{type:'font/ttf'}));input.files=transfer.files;input.dispatchEvent(new w.Event('change',{bubbles:true}))}
+ d.getElementById('pack-repo').value='example/theme';d.getElementById('pack-repo').dispatchEvent(new w.Event('input',{bubbles:true}));
+ d.getElementById('font-export').click();
+ await waitFor(()=>d.getElementById('font-result').textContent.includes('Generated clock'));
+ const manifest=JSON.parse(d.getElementById('manifest-preview').value);
+ log('Generator built clock, date, meridiem and '+Object.keys(manifest.icons||{}).length+' icon entries');
+ if(Object.keys(manifest.icons||{}).length!==7||!manifest.clock.meridiem)throw Error('generated manifest is missing firmware glyphs or AM/PM');
+ const png=await fetch('./fixtures/rgb565-color-chart.png').then(r=>r.blob()),input=d.getElementById('wall-file'),transfer=new w.DataTransfer();
+ transfer.items.add(new w.File([png],'probe.png',{type:'image/png'}));input.files=transfer.files;input.dispatchEvent(new w.Event('change',{bubbles:true}));
+ await waitFor(()=>!d.getElementById('wall-export').disabled,'wallpaper decode');
+ d.getElementById('wall-export').click();
+ await waitFor(()=>d.getElementById('asset-list').textContent.includes('wallpaper-240x240-rgb565be.bin'),'wallpaper export');
+ d.querySelector('[data-tab="builder"]').click();
+ d.getElementById('validate-pack').click();
+ await waitFor(()=>d.getElementById('builder-result').textContent.includes('all local files'));
+ log('Complete local pack passes BMF, palette, wallpaper and parser compatibility checks');
+ out.className='ok';document.title='PASS — EspOS Studio browser smoke';
+}catch(e){log(e.stack||e.message,false);out.className='bad';document.title='FAIL — EspOS Studio browser smoke'}});
+</script>

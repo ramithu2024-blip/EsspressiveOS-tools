@@ -18,6 +18,8 @@ const context = vm.createContext({
   Uint32Array,
   DataView,
   Blob,
+  Response,
+  DecompressionStream,
   Date,
   Math,
 });
@@ -116,6 +118,14 @@ test('stored ZIP round-trips nested assets and rejects path traversal on read', 
   const files = await api.readZip(archive);
   assert.equal(new TextDecoder().decode(files.get('assets/appearance.json')), '{"schema":1}');
   assert.deepEqual([...files.get('assets/font-clock.bmf')], [1, 2, 3, 4]);
+});
+
+test('deflated existing asset-pack ZIP imports and verifies its contents', async () => {
+  const path = require('node:path').join(__dirname, 'fixtures/deflate-import.zip');
+  const archive = new Blob([fs.readFileSync(path)]);
+  const files = await api.readZip(archive);
+  assert.equal(new TextDecoder().decode(files.get('assets/appearance.json')), '{"schema":1,"note":"deflate import round-trip"}');
+  assert.equal(new TextDecoder().decode(files.get('assets/palette-clock.json')), '{"schema":1,"value":"#cdd6f4"}');
 });
 
 test('firmware validation enforces color keys and companion status style', () => {
