@@ -93,6 +93,13 @@ test('firmware glyph mapping uses all seven exact Nerd Font codepoints', () => {
   ]);
 });
 
+test('date glyph coverage includes every supported EspOS date-format character', () => {
+  const formats = ['%Y-%m-%d', '%d/%m/%Y', '%m/%d/%Y', '%d.%m.%Y',
+    '%b %d, %Y', '%d %b %Y', '%A, %B %d', '%a %d %b'];
+  for (const character of new Set(formats.join('').replace(/%[A-Za-z]/g, '')))
+    assert.ok(api.GLYPHS.date.includes(character), `missing date glyph ${JSON.stringify(character)}`);
+});
+
 test('bundled FantasqueSansM Nerd Font cmap covers all firmware glyphs', () => {
   const path = require('node:path').join(__dirname, '../assets/fonts/FantasqueSansMNerdFontMono-Regular.ttf');
   const file = fs.readFileSync(path);
@@ -149,6 +156,8 @@ test('firmware validation enforces color keys and companion status style', () =>
     icon_font: 'FantasqueSansM Nerd Font fallback',
   };
   assert.deepEqual([...api.validate(manifest)], []);
+  for (const [name, item] of Object.entries(manifest.icons))
+    assert.equal(item.persistent, api.PERSISTENT_ICONS.has(name), `${name} cache policy`);
   manifest.icons['nf-md-wifi'].persistent = true;
   assert.ok([...api.validate(manifest)].some(error => error.includes('policy')));
 });
@@ -181,13 +190,13 @@ test('asset pack validation matches firmware face sizes, glyphs, icons and palet
   const files = new Map([['wallpaper.bin', new Uint8Array(115200)]]);
   const add = (name, bytes) => files.set(name, bytes);
   add('font-clock.bmf', buildBatch([...Array.from('0123456789:')].map(x => x.codePointAt(0)), 64));
-  add('font-date.bmf', buildBatch([...new Set('0123456789:-ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz, ')].map(x => x.codePointAt(0)), 20));
+  add('font-date.bmf', buildBatch([...new Set(api.GLYPHS.date)].map(x => x.codePointAt(0)), 20));
   add('font-meridiem.bmf', buildBatch([...new Set('AMP ')].map(x => x.codePointAt(0)), 16));
   const iconEntries = {};
   for (const [name, cp] of Object.entries(api.NERD_GLYPHS)) {
     const filename = `${name}.bmf`;
-    add(filename, buildBatch([cp], 20));
-    iconEntries[name] = { codepoint: cp, size: 20, batch_url: root + filename, persistent: api.PERSISTENT_ICONS.has(name) };
+    add(filename, buildBatch([cp], 48));
+    iconEntries[name] = { codepoint: cp, size: 48, batch_url: root + filename, persistent: api.PERSISTENT_ICONS.has(name) };
   }
   const palette = { schema: 1, colors: {} };
   for (const key of ['clock', 'date', 'wifi', 'companion']) {
@@ -205,6 +214,9 @@ test('asset pack validation matches firmware face sizes, glyphs, icons and palet
     icons: iconEntries,
   };
   assert.deepEqual([...await api.validatePackAssets(manifest, files)], []);
+  const dateBatch = api.validateBmf(files.get('font-date.bmf'));
+  assert.ok(dateBatch.records.some(record => record.cp === '/'.codePointAt(0)));
+  assert.ok(dateBatch.records.some(record => record.cp === '.'.codePointAt(0)));
   manifest.clock.meridiem.size = 17;
   assert.ok([...(await api.validatePackAssets(manifest, files))].some(x => x.includes('does not match manifest')));
   manifest.clock.meridiem.size = 16;
