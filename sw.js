@@ -1,4 +1,4 @@
-const CACHE = 'espos-asset-studio-v3';
+const CACHE = 'espos-asset-studio-v4';
 const CORE = [
   './',
   './index.html',

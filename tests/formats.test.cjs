@@ -207,4 +207,13 @@ test('asset pack validation matches firmware face sizes, glyphs, icons and palet
   assert.deepEqual([...await api.validatePackAssets(manifest, files)], []);
   manifest.clock.meridiem.size = 17;
   assert.ok([...(await api.validatePackAssets(manifest, files))].some(x => x.includes('does not match manifest')));
+  manifest.clock.meridiem.size = 16;
+  manifest.clock.size = 50;
+  manifest.date.size = 25;
+  const staleSizeErrors = await api.validatePackAssets(manifest, files);
+  assert.ok(staleSizeErrors.some(x => x.includes('clock BMF size 64px does not match manifest 50px')));
+  assert.ok(staleSizeErrors.some(x => x.includes('date BMF size 20px does not match manifest 25px')));
+  manifest.clock.size = 64;
+  manifest.date.size = 20;
+  assert.deepEqual([...await api.validatePackAssets(manifest, files)], []);
 });
