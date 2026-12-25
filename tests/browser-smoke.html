@@ -13,6 +13,9 @@ function log(text,ok=true){out.textContent+=(out.textContent?'\n':'')+(ok?'✓ '
 function waitFor(fn,label,limit=10000){return new Promise((resolve,reject)=>{const start=Date.now(),check=()=>{if(fn())resolve();else if(Date.now()-start>limit)reject(Error('Timed out: '+label));else setTimeout(check,30)};check()})}
 frame.addEventListener('load',async()=>{try{
  const w=frame.contentWindow,d=w.document;
+ d.querySelector('[data-action="create"]').click();
+ log('Three-choice landing and guided theme flow opened: '+!!d.querySelector('#wallpaper.shown'));
+ if(!d.querySelector('#wallpaper.shown'))throw Error('wizard start failed');
  d.querySelector('[data-tab="theme"]').click();
  log('Theme route mounted: '+!!d.querySelector('#theme.shown'));
  if(!d.querySelector('#theme.shown'))throw Error('theme route failed');
@@ -21,7 +24,7 @@ frame.addEventListener('load',async()=>{try{
  for(const id of ['font-clock','font-date']){const input=d.getElementById(id),transfer=new w.DataTransfer();transfer.items.add(new w.File([font],id+'.ttf',{type:'font/ttf'}));input.files=transfer.files;input.dispatchEvent(new w.Event('change',{bubbles:true}))}
  d.getElementById('pack-repo').value='example/theme';d.getElementById('pack-repo').dispatchEvent(new w.Event('input',{bubbles:true}));
  d.getElementById('font-export').click();
- await waitFor(()=>d.getElementById('font-result').textContent.includes('Generated clock'));
+  await waitFor(()=>d.getElementById('font-result').textContent.includes('ready and will'));
  const manifest=JSON.parse(d.getElementById('manifest-preview').value);
  log('Generator built clock, date, meridiem and '+Object.keys(manifest.icons||{}).length+' icon entries');
  if(Object.keys(manifest.icons||{}).length!==7||!manifest.clock.meridiem)throw Error('generated manifest is missing firmware glyphs or AM/PM');
@@ -32,7 +35,7 @@ frame.addEventListener('load',async()=>{try{
  await waitFor(()=>d.getElementById('asset-list').textContent.includes('wallpaper-240x240-rgb565be.bin'),'wallpaper export');
  d.querySelector('[data-tab="builder"]').click();
  d.getElementById('validate-pack').click();
- await waitFor(()=>d.getElementById('builder-result').textContent.includes('all local files'));
+ await waitFor(()=>d.getElementById('advanced-builder-result').textContent.includes('all local files'));
  log('Complete local pack passes BMF, palette, wallpaper and parser compatibility checks');
  out.className='ok';document.title='PASS — EspOS Studio browser smoke';
 }catch(e){log(e.stack||e.message,false);out.className='bad';document.title='FAIL — EspOS Studio browser smoke'}});
