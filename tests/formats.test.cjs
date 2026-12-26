@@ -229,3 +229,24 @@ test('asset pack validation matches firmware face sizes, glyphs, icons and palet
   manifest.date.size = 20;
   assert.deepEqual([...await api.validatePackAssets(manifest, files)], []);
 });
+
+test('bundled official theme has valid BMF batches and normalizes its RGB888 wallpaper to firmware RGB565', () => {
+  const dir = path.join(__dirname, '../assets/default-theme');
+  const source = new Uint8Array(fs.readFileSync(path.join(dir, 'storm-240x240-rgb565be.bin')));
+  assert.equal(source.length, 240 * 240 * 3);
+  const wall = api.normalizeOfficialWallpaper(source);
+  assert.equal(wall.length, 240 * 240 * 2);
+  const expected = ((source[0] >> 3) << 11) | ((source[1] >> 2) << 5) | (source[2] >> 3);
+  assert.deepEqual([...wall.slice(0, 2)], [expected >> 8, expected & 255]);
+  for (const file of fs.readdirSync(dir).filter(name => name.endsWith('.bmf'))) {
+    const batch = api.validateBmf(new Uint8Array(fs.readFileSync(path.join(dir, file))));
+    assert.equal(batch.valid, true, `${file} must be valid firmware BMF`);
+    const expectedSize = file.startsWith('font-clock') ? 64 :
+      file.startsWith('font-date') ? 20 : file.startsWith('font-meridiem') ? 16 : 48;
+    assert.equal(batch.size, expectedSize, `${file} uses the official raster size`);
+  }
+  for (const name of ['nf-md-wifi', 'nf-md-wifi_lock', 'nf-md-wifi_lock_open',
+    'nf-md-wifi_cog', 'nf-md-wifi_alert', 'nf-md-wifi_sync', 'nf-md-connection'])
+    assert.equal(api.PERSISTENT_ICONS.has(name), ['nf-md-wifi_cog', 'nf-md-wifi_alert',
+      'nf-md-wifi_sync'].includes(name), `${name} matches firmware cache policy`);
+});

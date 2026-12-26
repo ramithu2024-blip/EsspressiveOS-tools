@@ -3,16 +3,17 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#1e1e2e">
-  <title>EsspressiveOS Tools</title>
+  <meta name="theme-color" content="#f4f5f3">
+  <title>EspOS Asset Studio</title>
   <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="studio.css">
 </head>
 <body>
-  <header class="topbar"><a class="brand" href="#"><span class="brand-mark">e</span><span>Esspressive<span class="muted">OS</span> <small>TOOLS</small></span></a><div class="top-actions"><span class="local-badge"><i></i> LOCAL ONLY</span><a class="quiet-link" href="README.md">Docs ↗</a></div></header>
+  <header class="topbar"><a class="brand" href="#" aria-label="EspOS Asset Studio home"><span class="brand-mark" aria-hidden="true">e</span><span>Esspressive<span class="muted">OS</span> <small>ASSET STUDIO</small></span></a><div class="top-actions"><label class="appearance-control" for="appearance-mode">Appearance<select id="appearance-mode" aria-label="Website appearance"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label><span class="local-badge"><i></i> SAVED LOCALLY</span><a class="quiet-link" href="README.md">Help</a></div></header>
   <div class="shell">
     <aside class="sidebar">
       <div class="side-label">THEME WIZARD</div>
-      <button class="nav active" data-tab="overview"><span>⌂</span> Home</button>
+       <button class="nav active" data-tab="overview"><span aria-hidden="true"><svg viewBox="0 0 20 20"><path d="m3 9 7-6 7 6v8h-5v-5H8v5H3z"/></svg></span> Home</button>
       <button class="nav" data-tab="wallpaper" data-wizard-step="0"><span>1</span> Wallpaper</button>
       <button class="nav" data-tab="fonts" data-wizard-step="1"><span>2</span> Typography</button>
       <button class="nav" data-tab="theme" data-wizard-step="2"><span>3</span> Colours & layout</button>
@@ -20,17 +21,25 @@
       <button class="nav" data-tab="hosting" data-wizard-step="4"><span>5</span> Hosting</button>
       <button class="nav" data-tab="finish" data-wizard-step="5"><span>6</span> Finish & install</button>
       <div class="side-label tool-label">MORE</div>
-      <button class="nav" data-tab="advanced"><span>⌘</span> Advanced tools</button>
+       <button class="nav" data-tab="advanced"><span aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M8 2h4l.5 2a6 6 0 0 1 1.5.9l2-.6 2 3.5-1.5 1.5a6 6 0 0 1 0 1.8l1.5 1.5-2 3.5-2-.6a6 6 0 0 1-1.5.9l-.5 2H8l-.5-2a6 6 0 0 1-1.5-.9l-2 .6-2-3.5 1.5-1.5a6 6 0 0 1 0-1.8L2 8.8l2-3.5 2 .6A6 6 0 0 1 7.5 5z"/><circle cx="10" cy="10" r="2.5"/></svg></span> Advanced tools</button>
       <div class="sidebar-foot"><span class="dot"></span> Saved on this device<br><small>Your files stay private</small></div>
+    </aside>
+    <aside class="preview-rail" id="preview-rail" aria-label="Physical display preview">
+      <div class="preview-sticky">
+        <div class="preview-title"><b>Device preview</b><span id="preview-source">Official EspOS theme</span></div>
+        <div class="device-shell"><div class="device-screen"><canvas id="sim" width="240" height="240" aria-label="Exact 240 by 240 RGB565 and BMF preview"></canvas></div></div>
+        <div class="preview-state"><label>Wi-Fi state<select id="wifi-state"><option value="connected">Connected</option><option value="secured">Secured</option><option value="open">Open network</option><option value="searching">Connecting</option><option value="disconnected">Disconnected</option><option value="unconfigured">Not configured</option></select></label><label>Companion<select id="companion-state"><option value="connected">Connected</option><option value="disconnected">Disconnected</option></select></label></div>
+        <div class="preview-foot"><span id="preview-font-status">Loading official BMF assets…</span><button type="button" class="text-button" id="preview-reset-all">Reset all</button></div>
+      </div>
     </aside>
     <main id="main">
       <section class="view shown" id="overview">
         <div class="eyebrow">ESPRESSIVEOS · THEME STUDIO</div><h1>Make your display <em>yours.</em></h1>
         <p class="lead">Create a complete look for your circular display, one easy step at a time.</p>
         <div class="entry-grid">
-          <button class="entry-card entry-create" data-action="create"><span class="entry-symbol">✦</span><small>START FRESH</small><b>Create a theme</b><span>Choose a wallpaper, colours and layout. We’ll build the files for you.</span><i>Start creating →</i></button>
-          <button class="entry-card" data-action="import"><span class="entry-symbol">↥</span><small>ALREADY HAVE A PACK?</small><b>Import an existing theme</b><span>Open a theme ZIP and continue editing it.</span><i>Choose a theme →</i></button>
-          <button class="entry-card" data-action="advanced"><span class="entry-symbol">⚙</span><small>FOR POWER USERS</small><b>Advanced tools</b><span>Open individual converters, inspectors and configuration.</span><i>Open tools →</i></button>
+          <button class="entry-card entry-create" data-action="create"><span class="entry-symbol" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18"/></svg></span><b>Create a theme</b><span>Choose a wallpaper and font. We’ll take care of the theme files.</span><i>Get started</i></button>
+          <button class="entry-card" data-action="import"><span class="entry-symbol" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 16V3m0 0L7 8m5-5 5 5M4 14v6h16v-6"/></svg></span><b>Import a theme</b><span>Open a theme ZIP to preview it or continue editing.</span><i>Choose a ZIP</i></button>
+          <button class="entry-card" data-action="advanced"><span class="entry-symbol" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h16"/><circle cx="9" cy="5" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="8" cy="19" r="2"/></svg></span><b>Advanced tools</b><span>Convert wallpapers, inspect fonts and adjust detailed settings.</span><i>Open tools</i></button>
         </div>
       </section>
       <section class="view wizard-step" id="wallpaper"><div class="eyebrow">STEP 1 OF 6 · WALLPAPER</div><h1>Choose your <em>wallpaper.</em></h1><p class="lead">Upload an image and frame it inside your circular display.</p><div class="tool-layout"><div class="panel"><div class="panel-head"><b>Wallpaper crop</b><span id="wall-asset-status" class="asset-state dirty">Wallpaper needs updating</span></div><label class="drop" id="wall-drop"><input id="wall-file" type="file" accept="image/*"><span class="drop-icon">↥</span><b>Drop an image here or <u>browse files</u></b><small>Your image stays on this device.</small></label><div class="control-grid"><label>Fit<select id="fit"><option value="cover">Fill and crop</option><option value="contain">Fit whole image</option><option value="stretch">Stretch</option></select></label><label>Zoom <output id="zoom-value">100%</output><input id="zoom" type="range" min="50" max="200" value="100"></label><label>Move left / right <output id="x-value">0</output><input id="pan-x" type="range" min="-120" max="120" value="0"></label><label>Move up / down <output id="y-value">0</output><input id="pan-y" type="range" min="-120" max="120" value="0"></label></div><button class="secondary" id="wall-reset">Reset crop</button></div><div class="panel preview-panel"><div class="panel-head"><b>Preview</b></div><div class="display-wrap"><canvas id="wall-canvas" width="240" height="240"></canvas></div></div></div></section>
@@ -55,23 +64,32 @@
               <label>Companion icon colour<input id="t-companion-color" type="color" value="#cba6f7"></label>
             </div>
             <label class="wide-field advanced-only">Wallpaper URL (generated from hosting settings)<input id="t-wall-url" type="url" readonly></label>
-            <div class="divider advanced-only"></div><div class="panel-head advanced-only"><b>Status icon layout</b><span class="tag">ADVANCED</span></div>
-            <div class="control-grid advanced-only">
-              <label>Wi-Fi size<input id="t-wifi-size" type="number" min="1" max="64" value="48"></label>
+             <div class="divider"></div><div class="panel-head"><b>Status icons</b></div>
+             <div class="control-grid">
+               <label>Wi-Fi size<input id="t-wifi-size" type="number" min="1" max="64" value="48"></label>
               <label>Companion size<input id="t-companion-size" type="number" min="1" max="64" value="48"></label>
               <label>Wi-Fi X<input id="t-wifi-x" type="number" min="0" max="239" value="120"></label>
               <label>Wi-Fi Y<input id="t-wifi-y" type="number" min="0" max="239" value="32"></label>
               <label>Companion X<input id="t-companion-x" type="number" min="0" max="239" value="160"></label>
-              <label>Companion Y<input id="t-companion-y" type="number" min="0" max="239" value="32"></label>
-            </div>
+               <label>Companion Y<input id="t-companion-y" type="number" min="0" max="239" value="32"></label>
+             </div>
+             <details class="icon-glyph-settings"><summary>Replacement glyphs (optional)</summary><p class="hint">Each firmware state keeps its own mapping and cache policy. Enter one Unicode glyph; an uploaded icon font is used when available, otherwise the bundled Nerd Font fallback is checked.</p><div class="control-grid">
+               <label>Connected Wi-Fi<input class="icon-glyph" data-icon="nf-md-wifi" value="󰖩" maxlength="2"></label>
+               <label>Secured Wi-Fi<input class="icon-glyph" data-icon="nf-md-wifi_lock" value="󱚿" maxlength="2"></label>
+               <label>Open Wi-Fi<input class="icon-glyph" data-icon="nf-md-wifi_lock_open" value="󱛀" maxlength="2"></label>
+               <label>Wi-Fi settings<input class="icon-glyph" data-icon="nf-md-wifi_cog" value="󱚾" maxlength="2"></label>
+               <label>Wi-Fi warning<input class="icon-glyph" data-icon="nf-md-wifi_alert" value="󱚵" maxlength="2"></label>
+               <label>Connecting<input class="icon-glyph" data-icon="nf-md-wifi_sync" value="󱛇" maxlength="2"></label>
+               <label>Companion connection<input class="icon-glyph" data-icon="nf-md-connection" value="󱘖" maxlength="2"></label>
+             </div></details>
             <div class="actions advanced-only"><button id="theme-download" class="primary">Export manifest ↓</button></div>
           </div>
           <div class="panel simulator">
             <div class="panel-head"><b>Display simulator</b><span class="tag">LIVE PREVIEW</span></div>
-            <div class="display-wrap"><canvas id="sim" width="240" height="240"></canvas></div>
+             <div class="display-wrap"><canvas id="legacy-sim" width="240" height="240"></canvas></div>
             <div class="sim-toolbar">
               <label>Clock format<select id="clock-format"><option value="24">24 hour</option><option value="12">12 hour + AM/PM</option></select></label>
-              <label>Wi-Fi<select id="wifi-state"><option value="connected">Connected</option><option value="searching">Searching</option><option value="disconnected">Disconnected</option></select></label>
+             <label>Wi-Fi<select id="legacy-wifi-state"><option value="connected">Connected</option><option value="searching">Searching</option><option value="disconnected">Disconnected</option></select></label>
             </div>
             <p class="hint">Preview connected, searching, and disconnected states. Font batch URLs are built in the pack manifest.</p>
           </div>
@@ -93,7 +111,7 @@
       <section class="view" id="advanced"><div class="eyebrow">MORE CONTROL</div><h1>Advanced <em>tools.</em></h1><p class="lead">Individual tools and settings for hands-on editing.</p><div class="advanced-grid"><button class="summary-card" data-go="wallpaper"><b>Wallpaper converter</b><span>Fine-tune crop and export</span></button><button class="summary-card" data-go="fonts"><b>Font generator</b><span>Independent faces and icon overrides</span></button><button class="summary-card" data-go="builder"><b>Theme pack settings</b><span>Hosting, cache limits, import and export</span></button><button class="summary-card" data-go="inspect"><b>Inspect & validate</b><span>Review assets and theme files</span></button></div></section><div class="panel advanced-font-settings"><div class="panel-head"><b>Independent font settings</b><span class="tag">ADVANCED</span></div><p class="subtle">Choose separate faces, sizes and an optional icon-font override.</p><div class="font-row"><div><b>Clock size</b></div><input id="clock-size" type="number" min="1" max="64" value="64"><label class="file-button">Clock face<input id="font-clock-advanced" type="file"></label><span id="advanced-clock-name" class="filename">Uses theme font</span></div><div class="font-row"><div><b>Date face</b></div><label class="file-button">Choose font<input id="font-date" type="file"></label><span id="date-name" class="filename">Uses theme font</span></div><div class="font-row"><div><b>AM / PM size</b></div><input id="meridiem-size" type="number" min="1" max="64" value="16"><label class="file-button">Meridiem face<input id="font-meridiem" type="file"></label><span id="meridiem-name" class="filename">Uses clock face</span></div><div class="font-row"><div><b>Date size</b></div><input id="date-size" type="number" min="1" max="64" value="20"><label class="file-button">Icon override<input id="font-icons" type="file"></label><span id="icons-name" class="filename">Bundled fallback</span></div><button id="font-export" type="button" class="primary">Generate font assets</button><button id="wall-export" type="button" class="secondary" disabled>Export wallpaper</button></div><section class="view" id="inspect"><div class="eyebrow">DEVELOPER / INSPECTION</div><h1>Inspect & <em>validate</em></h1><p class="lead">Look inside the formats EspOS consumes and catch common pack issues before publishing.</p><div class="two-panels"><div class="panel"><div class="panel-head"><b>RGB565 viewer</b><span class="tag">RAW BINARY</span></div><label class="drop slim"><input id="rgb-file" type="file" accept=".bin,.rgb565,application/octet-stream"><span class="drop-icon">↥</span><b>Choose an RGB565 image</b><small>Expected 240 × 240 pixels · select byte order below</small></label><div class="control-grid"><label>Byte order<select id="rgb-order"><option value="be">Big-endian (EspOS native)</option><option value="le">Little-endian</option></select></label><label>Dimensions<input id="rgb-dims" value="240 × 240" disabled></label></div><div class="display-wrap small-display"><canvas id="rgb-canvas" width="240" height="240"></canvas></div><div id="rgb-meta" class="hint">No image loaded.</div><button id="rgb-convert" class="secondary full" disabled>Convert byte order ↓</button></div><div class="panel"><div class="panel-head"><b>Manifest validator</b><span class="tag">SCHEMA 1</span></div><textarea id="manifest-input" rows="9" placeholder="Paste appearance-v1.json here, or import one from the asset pack builder…" spellcheck="false"></textarea><button id="validate-manifest" class="primary full">Validate manifest</button><div id="manifest-result" class="result"></div><div class="divider"></div><div class="panel-head"><b>Bitmap font inspector</b><label class="file-button">Open BMF<input id="bmf-file" type="file" accept=".bmf,.bin,application/octet-stream"></label></div><div id="bmf-result" class="inspector-placeholder">Choose a BMF1 or BMF2 batch to inspect header, records, CRC and storage.</div><div class="divider"></div><div class="panel-head"><b>Storage calculator</b></div><div class="storage-line"><span>Wallpaper (RGB565)</span><b>115,200 B</b></div><div class="storage-line"><span>Other pack assets</span><b id="storage-assets">0 B</b></div><div class="storage-line total"><span>Total pack assets</span><b id="storage-total">115,200 B</b></div></div></div></section>
     </main>
   </div>
-  <nav class="wizard-nav" id="wizard-nav" hidden><button class="secondary" id="wizard-back">← Back</button><div class="wizard-progress"><span id="wizard-step-label">Step 1 of 6</span><div><i id="wizard-progress-fill"></i></div></div><div class="wizard-actions"><button class="text-button" id="wizard-skip">Skip</button><button class="primary" id="wizard-next">Continue →</button></div></nav>
+  <nav class="wizard-nav" id="wizard-nav" aria-label="Theme creation steps" hidden><button class="secondary" id="wizard-back">Back</button><div class="wizard-progress" role="progressbar" aria-label="Theme creation progress" aria-valuemin="1" aria-valuemax="6" aria-valuenow="1"><span id="wizard-step-label" aria-live="polite">Step 1 of 6</span><div aria-hidden="true"><i id="wizard-progress-fill"></i></div></div><div class="wizard-actions"><button class="text-button" id="wizard-skip">Skip</button><button class="primary" id="wizard-next">Continue</button></div></nav>
   <script src="app.js"></script>
 </body>
 </html>

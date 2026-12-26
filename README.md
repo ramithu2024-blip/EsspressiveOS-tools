@@ -13,6 +13,11 @@ Open `index.html` directly, or publish this repository with GitHub Pages
 Source files are never uploaded by the app. Import any custom fonts as local
 files; the app does not contact font services.
 
+The website has independent light, dark, and system appearance settings. Theme
+colours in the device preview are separate and represent the theme being edited.
+The guided flow works with keyboard, mouse, and touch; local progress and
+selected appearance are saved in the browser.
+
 ### Workflow
 
 1. Convert a source image in **Wallpaper converter**. The browser generates a
