@@ -1,4 +1,4 @@
-const CACHE = 'espos-asset-studio-v7';
+const CACHE = 'espos-asset-studio-v8';
 const DEFAULT_THEME = [
   'storm-240x240-rgb565be.bin',
   'font-clock-d338f62fc5a5fb2a3dc7ea5326589fd3adda67c86ed656dc3cec6210de9b45bd.bmf',
