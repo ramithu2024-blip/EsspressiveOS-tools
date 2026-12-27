@@ -1,0 +1,81 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>EspOS wizard regression</title>
+<style>body{font:14px system-ui;background:#20202a;color:#eee;padding:20px}iframe{width:100%;height:900px;border:0}pre{white-space:pre-wrap}</style>
+<h1>Theme wizard regression</h1>
+<pre id="result">Running…</pre>
+<iframe id="studio" src="../index.html"></iframe>
+<script>
+const result=document.querySelector('#result'),frame=document.querySelector('#studio');
+function check(ok,message){if(!ok)throw Error(message);result.textContent+=`\n✓ ${message}`}
+function waitFor(fn,label,timeout=20000){return new Promise((resolve,reject)=>{const start=Date.now(),poll=()=>{if(fn())resolve();else if(Date.now()-start>timeout)reject(Error(`Timed out: ${label}`));else setTimeout(poll,40)};poll()})}
+function bytesEqual(a,b){return a.length===b.length&&a.every((x,i)=>x===b[i])}
+function setFile(w,input,file){const transfer=new w.DataTransfer();transfer.items.add(file);input.files=transfer.files;input.dispatchEvent(new w.Event('change',{bubbles:true}))}
+function idbAssets(w){return new Promise((resolve,reject)=>{const request=w.indexedDB.open('espressiveos-asset-library',1);request.onsuccess=()=>{const tx=request.result.transaction('assets','readonly'),get=tx.objectStore('assets').getAll();get.onsuccess=()=>resolve(get.result);get.onerror=()=>reject(get.error)};request.onerror=()=>reject(request.error)})}
+frame.addEventListener('load',async()=>{try{
+  const w=frame.contentWindow,d=w.document;
+  await waitFor(()=>d.querySelector('#preview-font-status')?.textContent.includes('Official BMF'),'official default assets');
+  d.querySelector('[data-action="create"]').click();
+  await waitFor(()=>d.querySelector('#wallpaper.shown'),'wizard start');
+  check(d.querySelector('[data-wall-pick="official"]').getAttribute('aria-pressed')==='true','new theme starts on the official Storm wallpaper');
+  check(d.querySelector('#sim').getContext('2d').getImageData(0,0,240,240).data.some((v,i)=>i%4===3&&v===255),'official BMF/RGB565 device preview is live immediately');
+  check(d.querySelector('#font-assets-status').textContent==='Font assets are up to date',`wizard preserves ready official font assets at startup (${d.querySelector('#font-assets-status').textContent})`);
+  await Promise.all([...d.querySelectorAll('.wallpaper-card img')].map(image=>image.decode().catch(()=>{})));
+  check([...d.querySelectorAll('.wallpaper-card img')].every(image=>image.naturalWidth>0),'developer-pick cards load their actual credited image thumbnails');
+  const downloads=[],createUrl=w.URL.createObjectURL.bind(w.URL);w.URL.createObjectURL=blob=>{downloads.push(blob);return createUrl(blob)};
+  async function exportPack(){d.querySelector('#pack-repo').value='https://github.com/example/wizard-theme';d.querySelector('#pack-repo').dispatchEvent(new w.Event('input',{bubbles:true}));d.querySelector('#advanced-builder-result').textContent='';d.querySelector('#zip-pack').click();await waitFor(()=>d.querySelector('#advanced-builder-result').textContent.includes('ZIP exported'),'ZIP export',45000);const zip=await w.EspOSFormat.readZip(downloads.at(-1));return zip}
+  const initial=await exportPack(),officialWall=initial.get('assets/wallpaper-240x240-rgb565be.bin'),officialSource=new Uint8Array(await (await w.fetch('../assets/default-theme/storm-240x240-rgb565be.bin')).arrayBuffer());
+  check(officialWall.length===115200&&bytesEqual(officialWall,w.EspOSFormat.normalizeOfficialWallpaper(officialSource)),'untouched theme exports the exact 115,200-byte official Storm RGB565 asset');
+  const officialClock=new Uint8Array(await (await w.fetch('../assets/default-theme/font-clock-d338f62fc5a5fb2a3dc7ea5326589fd3adda67c86ed656dc3cec6210de9b45bd.bmf')).arrayBuffer());
+  check(bytesEqual(officialClock,initial.get('assets/font-clock.bmf')),'unchanged official clock BMF batch survives export byte-for-byte');
+  const officialMeridiem=new Uint8Array(await (await w.fetch('../assets/default-theme/font-meridiem-ae8b96232099ee816fd580c62bd8c1dccaf9b98c00df8ed50cefb4f40764c63f.bmf')).arrayBuffer()),meridiemName=JSON.parse(new w.TextDecoder().decode(initial.get('assets/appearance.json'))).clock.meridiem.batch_url.split('/').pop();
+  check(bytesEqual(officialMeridiem,initial.get(`assets/${meridiemName}`)),'unchanged official AM/PM BMF batch survives export byte-for-byte');
+  const dateBatch=w.EspOSFormat.validateBmf(initial.get('assets/font-date.bmf'));
+  check(dateBatch.records.some(record=>record.cp===47)&&dateBatch.records.some(record=>record.cp===46),'export repairs the incomplete bundled date batch so strict firmware validation covers slash and dot');
+  const importedPng=await (await w.fetch('../tests/fixtures/rgb565-color-chart.png')).blob(),probe=new w.File([importedPng],'probe.png',{type:'image/png'});
+  setFile(w,d.querySelector('#wall-file'),probe);
+  await waitFor(()=>d.querySelector('#wall-preview-label').textContent.includes('probe.png'),'image import preview');
+  const pickedPixels=d.querySelector('#wall-canvas').getContext('2d').getImageData(0,0,240,240),expected565=w.EspOSFormat.rgb565(pickedPixels,true);
+  check(d.querySelector('#wall-asset-status').textContent.includes('needs updating'),'imported image immediately updates the RGB565 preview');
+  let assets=await idbAssets(w),probeEntry=assets.find(item=>item.name==='probe.png');
+  check(!!probeEntry&&probeEntry.type==='wallpaper'&&probeEntry.hash.length===64&&probeEntry.thumbnail instanceof w.Blob,'imported wallpaper is saved locally with SHA-256 and thumbnail');
+  const firstCount=assets.length;setFile(w,d.querySelector('#wall-file'),probe);await new Promise(resolve=>setTimeout(resolve,250));assets=await idbAssets(w);
+  check(assets.length===firstCount,'identical imported files are deduplicated in IndexedDB');
+  d.querySelector('#open-asset-library').click();await waitFor(()=>d.querySelectorAll('#asset-library-list .library-item').length>0,'personal library');
+  check([...d.querySelectorAll('#asset-library-list .library-item b')].some(item=>item.textContent==='probe.png'),'wallpaper is browsable from My library');
+  d.querySelector('#library-search').value='probe';d.querySelector('#library-search').dispatchEvent(new w.Event('input',{bubbles:true}));
+  await waitFor(()=>d.querySelectorAll('#asset-library-list .library-item').length===1,'library search');
+  const activeDelete=d.querySelector('[data-library-delete]');activeDelete.click();await waitFor(()=>d.querySelector('#library-message').textContent.includes('used by the open theme'),'active library asset protection');
+  check(d.querySelector('#library-message').textContent.includes('used by the open theme'),'library prevents deleting an asset used by the current theme');
+  d.querySelector('[data-library-use]').click();await waitFor(()=>!d.querySelector('#asset-library-dialog').open&&d.querySelector('#wall-preview-label').textContent.includes('probe.png'),'reuse saved wallpaper');
+  check(d.querySelector('#wall-preview-label').textContent.includes('probe.png'),'library wallpaper can be reopened into the live preview');
+  const imageZip=await exportPack();
+  check(bytesEqual(imageZip.get('assets/wallpaper-240x240-rgb565be.bin'),expected565),'ZIP wallpaper exactly matches the rendered image preview');
+  check(bytesEqual(imageZip.get('assets/font-clock.bmf'),initial.get('assets/font-clock.bmf')),'changing wallpaper leaves the official clock BMF layer unchanged');
+  check(bytesEqual(imageZip.get('assets/font-date.bmf'),initial.get('assets/font-date.bmf')),'changing wallpaper leaves the official date BMF layer unchanged');
+  const developer=d.querySelector('[data-wall-pick="spider"]');developer.click();
+  await waitFor(()=>d.querySelector('#wall-preview-label').textContent.includes('developer pick'),'developer pick fetch',30000);
+  check(d.querySelector('#wall-canvas').getContext('2d').getImageData(0,0,240,240).data.some((value,index)=>index%4!==3&&value!==pickedPixels.data[index]),'developer pick replaces the image layer with its source artwork');
+  d.querySelector('[data-wall-mode="solid"]').click();
+  const hex=d.querySelector('#wall-color-hex');hex.value='#ff0000';hex.dispatchEvent(new w.Event('input',{bubbles:true}));
+  await waitFor(()=>d.querySelector('#wall-canvas').getContext('2d').getImageData(0,0,1,1).data[0]===255,'solid colour generation');
+  check(d.querySelector('#wall-color-rgb').value==='255, 0, 0'&&d.querySelector('#wall-color-hsl').value.startsWith('0°'),'HEX input synchronizes RGB and HSL');
+  d.querySelector('#wall-color-rgb').value='0, 255, 0';d.querySelector('#wall-color-rgb').dispatchEvent(new w.Event('input',{bubbles:true}));
+  check(d.querySelector('#wall-color-hex').value==='#00ff00'&&d.querySelector('#wall-color-hsl').value.startsWith('120°'),'RGB input synchronizes HEX and HSL');
+  d.querySelector('#wall-color-hsl').value='240, 100%, 50%';d.querySelector('#wall-color-hsl').dispatchEvent(new w.Event('input',{bubbles:true}));
+  check(d.querySelector('#wall-color-hex').value==='#0000ff'&&d.querySelector('#wall-color-rgb').value==='0, 0, 255','HSL input synchronizes HEX and RGB');
+  hex.value='#ff0000';hex.dispatchEvent(new w.Event('input',{bubbles:true}));await waitFor(()=>d.querySelector('#wall-canvas').getContext('2d').getImageData(0,0,1,1).data[0]===255,'red solid reset');
+  const solidCanvas=d.querySelector('#wall-canvas').getContext('2d').getImageData(0,0,240,240),solidExpected=w.EspOSFormat.rgb565(solidCanvas,true),solidZip=await exportPack();
+  check(solidExpected.length===115200&&solidExpected[0]===0xf8&&solidExpected[1]===0,'solid colour converts to firmware big-endian RGB565');
+  check(bytesEqual(solidZip.get('assets/wallpaper-240x240-rgb565be.bin'),solidExpected),'solid-colour ZIP asset matches the live preview exactly');
+  d.querySelector('[data-wall-mode="gradient"]').click();d.querySelector('#gradient-kind').value='radial';d.querySelector('#gradient-kind').dispatchEvent(new w.Event('change',{bubbles:true}));
+  const stops=d.querySelectorAll('#gradient-stops .gradient-stop');stops[0].querySelector('[type=color]').value='#ff0000';stops[0].querySelector('[type=color]').dispatchEvent(new w.Event('input',{bubbles:true}));stops[0].querySelector('[type=range]').value=0;stops[0].querySelector('[type=range]').dispatchEvent(new w.Event('input',{bubbles:true}));stops[1].querySelector('[type=color]').value='#0000ff';stops[1].querySelector('[type=color]').dispatchEvent(new w.Event('input',{bubbles:true}));stops[1].querySelector('[type=range]').value=100;stops[1].querySelector('[type=range]').dispatchEvent(new w.Event('input',{bubbles:true}));
+  await new Promise(resolve=>setTimeout(resolve,350));
+  const radialCanvas=d.querySelector('#wall-canvas').getContext('2d').getImageData(0,0,240,240),radialExpected=w.EspOSFormat.rgb565(radialCanvas,true),radialZip=await exportPack();
+  check(radialExpected.length===115200&&radialCanvas.data[120*240*4]!==radialCanvas.data[0],'radial gradient renders distinct centre and edge colours');
+  check(bytesEqual(radialZip.get('assets/wallpaper-240x240-rgb565be.bin'),radialExpected),'radial gradient ZIP asset matches the live preview exactly');
+  check((await idbAssets(w)).some(item=>item.name==='gradient-wallpaper.png'&&item.type==='wallpaper'),'generated gradient is stored in the personal library');
+  const restoreFrame=document.createElement('iframe');restoreFrame.hidden=true;restoreFrame.src='../index.html?restore-regression';document.body.append(restoreFrame);await new Promise((resolve,reject)=>{restoreFrame.onload=resolve;restoreFrame.onerror=reject});const restored=restoreFrame.contentWindow,rd=restored.document;await waitFor(()=>rd.querySelector('#preview-font-status')?.textContent.includes('Official BMF'),'reopened official defaults');rd.querySelector('[data-action="create"]').click();await waitFor(()=>rd.querySelector('#wall-preview-label').textContent==='Gradient','restore saved gradient');const restoredPixels=rd.querySelector('#wall-canvas').getContext('2d').getImageData(0,0,240,240);check(rd.querySelector('[data-wall-mode="gradient"]').getAttribute('aria-selected')==='true'&&bytesEqual(radialCanvas.data,restoredPixels.data),'wizard restores the generated wallpaper and gradient settings after reopening');
+  result.textContent+='\n✓ Targeted wizard regression passed';result.className='ok';document.title='PASS — wizard regression';
+}catch(error){result.className='bad';result.textContent+='\\n✕ '+(error.stack||error);document.title='FAIL — wizard regression'}});
+</script>
