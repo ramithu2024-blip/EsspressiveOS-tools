@@ -43,7 +43,7 @@
           <button class="entry-card" data-action="advanced"><span class="entry-symbol" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h16"/><circle cx="9" cy="5" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="8" cy="19" r="2"/></svg></span><b>Advanced tools</b><span>Convert wallpapers, inspect fonts and adjust detailed settings.</span><i>Open tools</i></button>
         </div>
       </section>
-      <section class="view wizard-step" id="wallpaper"><div class="eyebrow">STEP 1 OF 6 · WALLPAPER</div><h1>Choose your <em>wallpaper.</em></h1><p class="lead">Choose an image, a solid colour, or a gradient. The preview updates as you work.</p>
+      <section class="view wizard-step" id="wallpaper"><div class="eyebrow">STEP 1 OF 6 · WALLPAPER</div><h1>Choose your <em>wallpaper.</em></h1><p class="lead">Choose an image, a solid colour, or a gradient. The preview updates as you work.</p><p class="hosting-note"><b>Planning to publish?</b> You’ll need a public GitHub repository or compatible HTTPS host. Design your theme first; choose its host in Step 5 before creating the deployable pack.</p>
         <div class="wallpaper-workspace"><div class="wallpaper-options">
           <div class="wallpaper-mode-tabs" role="tablist" aria-label="Wallpaper type"><button type="button" role="tab" aria-selected="true" data-wall-mode="image">Image</button><button type="button" role="tab" aria-selected="false" data-wall-mode="solid">Solid colour</button><button type="button" role="tab" aria-selected="false" data-wall-mode="gradient">Gradient</button></div>
           <section class="wall-panel" data-wall-panel="image"><div class="panel-head"><b>Choose an image</b><span id="wall-asset-status" class="asset-state ready">Official Storm selected</span></div>
@@ -70,31 +70,31 @@
         <div class="tool-layout">
           <div class="panel theme-controls">
             <div class="panel-head"><b>Appearance</b><button class="text-button" id="theme-default">Reset defaults</button></div>
-            <div class="control-grid">
+             <div class="control-grid">
                <label>Clock colour<input id="t-clock-color" type="color" value="#cdd6f4"></label>
                <label>Date colour<input id="t-date-color" type="color" value="#a6adc8"></label>
-              <label>AM/PM colour<input id="t-meridiem-color" type="color" value="#cdd6f4"></label>
-              <label>Clock size <output id="t-clock-size-o">64</output><input id="t-clock-size" type="range" min="1" max="64" value="64"></label>
-              <label>Date size <output id="t-date-size-o">20</output><input id="t-date-size" type="range" min="1" max="64" value="20"></label>
-              <label>Clock centre X <output id="t-clock-x-o">120</output><input id="t-clock-x" type="range" min="0" max="239" value="120"></label>
-              <label>Clock baseline Y <output id="t-clock-y-o">120</output><input id="t-clock-y" type="range" min="0" max="239" value="120"></label>
-              <label>Date centre X <output id="t-date-x-o">120</output><input id="t-date-x" type="range" min="0" max="239" value="120"></label>
-              <label>Date baseline Y <output id="t-date-y-o">174</output><input id="t-date-y" type="range" min="0" max="239" value="174"></label>
-              <label>AM/PM spacing <output id="t-spacing-o">8</output><input id="t-spacing" type="range" min="0" max="32" value="8"></label>
-              <label>Wi-Fi icon colour<input id="t-wifi-color" type="color" value="#89b4fa"></label>
-              <label>Companion icon colour<input id="t-companion-color" type="color" value="#cba6f7"></label>
-            </div>
-            <label class="wide-field advanced-only">Wallpaper URL (generated from hosting settings)<input id="t-wall-url" type="url" readonly></label>
-             <div class="divider"></div><div class="panel-head"><b>Status icons</b></div>
-             <div class="control-grid">
-               <label>Wi-Fi size<input id="t-wifi-size" type="number" min="1" max="64" value="48"></label>
-              <label>Companion size<input id="t-companion-size" type="number" min="1" max="64" value="48"></label>
-              <label>Wi-Fi X<input id="t-wifi-x" type="number" min="0" max="239" value="120"></label>
-              <label>Wi-Fi Y<input id="t-wifi-y" type="number" min="0" max="239" value="32"></label>
-              <label>Companion X<input id="t-companion-x" type="number" min="0" max="239" value="160"></label>
-               <label>Companion Y<input id="t-companion-y" type="number" min="0" max="239" value="32"></label>
+               <label>AM/PM colour<input id="t-meridiem-color" type="color" value="#cdd6f4"></label>
+               <label>Wi-Fi icon colour<input id="t-wifi-color" type="color" value="#89b4fa"></label>
+               <label>Companion icon colour<input id="t-companion-color" type="color" value="#cba6f7"></label>
+               <label>Clock size <output id="t-clock-size-o">64</output><input id="t-clock-size" type="range" min="1" max="64" value="64"></label>
+               <label>Date size <output id="t-date-size-o">20</output><input id="t-date-size" type="range" min="1" max="64" value="20"></label>
              </div>
-             <details class="icon-glyph-settings"><summary>Replacement glyphs (optional)</summary><p class="hint">Each firmware state keeps its own mapping and cache policy. Enter one Unicode glyph; an uploaded icon font is used when available, otherwise the bundled Nerd Font fallback is checked.</p><div class="control-grid">
+             <details class="layout-advanced"><summary>Positioning and formatting (optional)</summary><p class="hint">The defaults are ready to use. Open these controls only if you want to move elements or change the time display.</p><div class="control-grid">
+               <label>Clock format<select id="clock-format"><option value="24">24 hour</option><option value="12">12 hour + AM/PM</option></select></label>
+               <label>Clock centre X <output id="t-clock-x-o">120</output><input id="t-clock-x" type="range" min="0" max="239" value="120"></label>
+               <label>Clock baseline Y <output id="t-clock-y-o">120</output><input id="t-clock-y" type="range" min="0" max="239" value="120"></label>
+               <label>Date centre X <output id="t-date-x-o">120</output><input id="t-date-x" type="range" min="0" max="239" value="120"></label>
+               <label>Date baseline Y <output id="t-date-y-o">174</output><input id="t-date-y" type="range" min="0" max="239" value="174"></label>
+               <label>AM/PM spacing <output id="t-spacing-o">8</output><input id="t-spacing" type="range" min="0" max="32" value="8"></label>
+               <label>Wi-Fi icon size<input id="t-wifi-size" type="number" min="1" max="64" value="48"></label>
+               <label>Companion icon size<input id="t-companion-size" type="number" min="1" max="64" value="48"></label>
+               <label>Wi-Fi centre X<input id="t-wifi-x" type="number" min="0" max="239" value="120"></label>
+               <label>Wi-Fi centre Y<input id="t-wifi-y" type="number" min="0" max="239" value="32"></label>
+               <label>Companion centre X<input id="t-companion-x" type="number" min="0" max="239" value="160"></label>
+               <label>Companion centre Y<input id="t-companion-y" type="number" min="0" max="239" value="32"></label>
+             </div></details>
+             <label class="wide-field advanced-only">Wallpaper URL (generated from hosting settings)<input id="t-wall-url" type="url" readonly></label>
+              <div class="divider"></div><details class="icon-glyph-settings"><summary>Replacement glyphs (optional)</summary><p class="hint">Each firmware state keeps its own mapping and cache policy. Enter one Unicode glyph; an uploaded icon font is used when available, otherwise the bundled Nerd Font fallback is checked.</p><div class="control-grid">
                <label>Connected Wi-Fi<input class="icon-glyph" data-icon="nf-md-wifi" value="󰖩" maxlength="2"></label>
                <label>Secured Wi-Fi<input class="icon-glyph" data-icon="nf-md-wifi_lock" value="󱚿" maxlength="2"></label>
                <label>Open Wi-Fi<input class="icon-glyph" data-icon="nf-md-wifi_lock_open" value="󱛀" maxlength="2"></label>
@@ -108,11 +108,7 @@
           <div class="panel simulator">
             <div class="panel-head"><b>Display simulator</b><span class="tag">LIVE PREVIEW</span></div>
              <div class="display-wrap"><canvas id="legacy-sim" width="240" height="240"></canvas></div>
-            <div class="sim-toolbar">
-              <label>Clock format<select id="clock-format"><option value="24">24 hour</option><option value="12">12 hour + AM/PM</option></select></label>
-             <label>Wi-Fi<select id="legacy-wifi-state"><option value="connected">Connected</option><option value="searching">Searching</option><option value="disconnected">Disconnected</option></select></label>
-            </div>
-            <p class="hint">Preview connected, searching, and disconnected states. Font batch URLs are built in the pack manifest.</p>
+             <p class="hint">Fine positioning and time formatting are optional; the current preview updates as you adjust settings.</p>
           </div>
         </div>
       </section>
@@ -121,12 +117,12 @@
         <div class="panel wizard-details"><div class="control-grid"><label>Theme name<input id="pack-name" value="My EsspressiveOS Theme" placeholder="My theme"></label><label>Your name<input id="pack-author" placeholder="Name or handle"></label><label class="advanced-only">Version<input id="pack-version" value="1.0.0"></label><label>Display name (optional)<input id="brand-name" placeholder="EsspressiveOS"></label><label>Boot message (optional)<input id="boot-title" placeholder="Hello, world."></label><label class="advanced-only">Boot background<input id="boot-bg" type="color" value="#1e1e2e"></label><label class="advanced-only">Boot accent<input id="boot-accent" type="color" value="#cba6f7"></label></div></div>
       </section>
       <section class="view wizard-step" id="hosting">
-        <div class="eyebrow">STEP 5 OF 6 · PUBLIC HOSTING</div><h1>Choose where to <em>publish.</em></h1><p class="lead">Your theme stays in a public GitHub repository you control. Asset Studio needs no sign-in, token, or server.</p>
-        <div class="panel wizard-details hosting-panel"><h2>1. Create a public repository</h2><p class="hint">On GitHub, create a new <b>public</b> repository. You can add a README or leave it empty.</p><label>Paste the GitHub repository URL<input id="hosting-repo-url" type="url" placeholder="https://github.com/your-name/my-theme"></label><label>Branch<input id="hosting-branch" value="main" placeholder="main"></label><button id="check-hosting" class="secondary" type="button">Check repository details</button><div id="hosting-status" class="result">Your repository and branch will be used to build every theme URL.</div><p class="hint">Asset Studio automatically places your theme files in the repository’s <code>assets/</code> folder.</p></div>
+        <div class="eyebrow">STEP 5 OF 6 · PUBLIC HOSTING</div><h1>Choose where to <em>publish.</em></h1><p class="lead">Choose a public GitHub repository or a compatible HTTPS static host. No sign-in, token, or server is needed in Asset Studio.</p>
+        <div class="panel wizard-details hosting-panel"><label>Hosting type<select id="hosting-mode"><option value="github">Public GitHub repository (recommended)</option><option value="https">Existing HTTPS static host</option></select></label><div id="hosting-github-fields"><h2>GitHub repository</h2><p class="hint">Create a public repository you control. You can add a README or leave it empty.</p><label>Repository URL<input id="hosting-repo-url" type="url" placeholder="https://github.com/your-name/my-theme"></label><label>Branch<input id="hosting-branch" value="main" placeholder="main"></label><p class="hint">Upload the extracted ZIP contents to the repository root. Keep <code>assets/</code> beside <code>hashes.json</code> and <code>manifest.json</code>.</p></div><div id="hosting-https-fields" hidden><h2>HTTPS static host</h2><p class="hint">Paste the public directory URL where you will upload the extracted ZIP contents. It must serve <code>assets/</code> and <code>hashes.json</code> at that location.</p><label>Public hosting directory URL<input id="hosting-custom-url" type="url" placeholder="https://example.com/themes/my-theme/"></label><p class="hint">The host must serve files over HTTPS and allow cross-origin GET requests so the browser can verify the published hashes.</p></div><button id="check-hosting" class="secondary" type="button">Check hosting details</button><div id="hosting-status" class="result" role="status">Choose where you plan to publish this theme.</div></div>
       </section>
       <section class="view" id="finish">
-        <div class="eyebrow">STEP 6 OF 6 · FINISH & INSTALL</div><h1>Publish your <em>theme.</em></h1><p class="lead">Download the checked pack, upload it to GitHub, verify the live files, then install it through Tether.</p>
-        <div class="panel finish-panel"><div class="finish-mark">✦</div><h2 id="finish-title">Your theme is ready to prepare</h2><p id="finish-copy">We’ll generate and validate the complete pack before downloading it.</p><div class="prepare-progress" id="prepare-progress" hidden><div class="prepare-copy"><span id="prepare-label">Preparing your theme…</span><b id="prepare-percent">0%</b></div><div class="prepare-track"><i id="prepare-fill"></i></div></div><button id="finish-download" class="primary">Create and download theme pack</button><div id="builder-result" class="result"></div><div id="publish-guidance" class="publish-guidance" hidden><h3>Upload your theme to GitHub</h3><ol><li>Open your public repository and choose <b>Add file → Upload files</b>.</li><li>Extract the downloaded ZIP, then upload its contents. Keep <code>assets/</code> beside <code>hashes.json</code> and <code>manifest.json</code>.</li><li>Commit the upload to the <b id="publish-branch-label">main</b> branch.</li><li>Wait for GitHub to finish, then verify the live files below.</li></ol><button id="hosting-verify" class="secondary" type="button">Verify published theme</button><div id="hosting-verify-result" class="result"></div><label>Appearance manifest URL<input id="manifest-url-copy" readonly></label><button id="copy-manifest-url" class="text-button" type="button">Copy manifest URL</button><label>EspOS installation command<input id="install-command-copy" readonly></label><button id="copy-install-command" class="text-button" type="button">Copy installation command</button><p class="hint">Connect your device in Tether, open its terminal, paste the command, and press Enter. If settings protection is enabled, authorize in Tether first. The device downloads the manifest and theme assets directly over HTTPS.</p></div></div>
+        <div class="eyebrow">STEP 6 OF 6 · FINISH & INSTALL</div><h1>Publish your <em>theme.</em></h1><p class="lead">Export the validated pack, publish its files, verify the live hashes and install it through Tether.</p>
+        <div class="panel finish-panel"><div class="finish-mark">✦</div><h2 id="finish-title">Your theme is ready to prepare</h2><p id="finish-copy">We’ll generate and validate the complete pack before downloading it.</p><ol class="finish-checklist" aria-label="Publishing progress"><li id="finish-export-step" class="active"><b>1</b> Export</li><li id="finish-publish-step"><b>2</b> Publish</li><li id="finish-verify-step"><b>3</b> Verify</li><li id="finish-install-step"><b>4</b> Install</li></ol><div class="prepare-progress" id="prepare-progress" hidden><div class="prepare-copy"><span id="prepare-label">Preparing your theme…</span><b id="prepare-percent">0%</b></div><div class="prepare-track"><i id="prepare-fill"></i></div></div><button id="finish-download" class="primary">Create and download theme pack</button><div id="builder-result" class="result"></div><div id="publish-guidance" class="publish-guidance" hidden><h3 id="publish-guidance-title">Publish your theme</h3><p id="publish-guidance-copy"></p><ol id="publish-github-steps" class="publish-steps"><li>Open your public repository and choose <b>Add file → Upload files</b>.</li><li>Extract the downloaded ZIP, then upload its contents to the repository root. Keep <code>assets/</code> beside <code>hashes.json</code> and <code>manifest.json</code>.</li><li>Commit the upload to the <b id="publish-branch-label">main</b> branch.</li><li>Wait for GitHub to finish, then verify the live files below.</li></ol><ol id="publish-https-steps" class="publish-steps" hidden><li>Upload the extracted ZIP contents to the HTTPS directory you entered. Keep <code>assets/</code> beside <code>hashes.json</code> and <code>manifest.json</code>.</li><li>Wait for the files to become publicly available, then verify the live files below.</li></ol><button id="hosting-verify" class="secondary" type="button">Verify published theme</button><div id="hosting-verify-result" class="result" role="status"></div><label>Appearance manifest URL<input id="manifest-url-copy" readonly></label><button id="copy-manifest-url" class="text-button" type="button">Copy manifest URL</button><label>EspOS installation command<input id="install-command-copy" readonly></label><button id="copy-install-command" class="text-button" type="button">Copy installation command</button><p class="hint">Connect your device in Tether, open its terminal, paste the command, and press Enter. If settings protection is enabled, authorize in Tether first. The device downloads the manifest and theme assets directly over HTTPS.</p></div></div>
       </section>
       <section class="view" id="theme-choice">
         <div class="eyebrow">THEME IMPORTED</div><h1 id="imported-theme-title">Your theme is ready.</h1>

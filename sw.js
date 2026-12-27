@@ -1,4 +1,4 @@
-const CACHE = 'espos-asset-studio-v10';
+const CACHE = 'espos-asset-studio-v11';
 const CACHE_PREFIX = 'espos-asset-studio-v';
 const WALLPAPER = new URL('./assets/default-theme/storm-240x240-rgb565be.bin', self.registration.scope).href;
 const DEFAULT_THEME = [

@@ -29,13 +29,17 @@ selected appearance are saved in the browser.
    FantasqueSansM Nerd Font fallback for missing Nerd Font codepoints. It emits
    BMF1/BMF2 files with the 12-byte header, record layout, packed 4-bit masks,
    and CRC32 payload used by `tools/build_appearance_assets.py` in EspOS.
-3. Tune display layout, colours, clock mode and status preview in **Theme
-   editor**. Configure a public `owner/repo` and branch in **Asset pack builder**
-   so manifest URLs are publishable HTTPS raw-content URLs.
-4. Run **Validate pack**. It checks local asset presence, exact wallpaper byte
-   length, BMF CRC/metrics/codepoints, configured font sizes, palette resource
-   URLs/values, and icon persistence flags against the current firmware parser.
-   Export a ZIP and publish its `assets/` files to the configured branch.
+3. In **Colours & layout**, choose colours and text sizes. Optional positioning,
+   clock formatting, and icon sizing controls are tucked away until needed.
+4. Name the theme, then choose a public GitHub repository or a compatible HTTPS
+   static host in the dedicated **Hosting** step. A compatible host serves the
+   extracted pack's `assets/` directory and `hashes.json` over HTTPS and permits
+   cross-origin GET requests for browser verification. Hosting is configured
+   only in this step, before the deployable pack is created.
+5. **Finish & install** creates and validates the pack before downloading it.
+   Publish the extracted ZIP contents with `assets/` beside `hashes.json`, run
+   the hosted-asset verification, then paste the generated `manifest` command
+   into Tether to install.
 
 Import a manifest JSON to edit its settings, or import a pack ZIP to load all
 assets, metadata, manifest and palette values. ZIP imports verify CRC and sizes;
@@ -81,7 +85,14 @@ node --check app.js
 
 The `tests/` directory has dependency-free format, font cmap, ZIP and firmware
 compatibility checks runnable with `node --test tests/formats.test.cjs`.
-For a browser integration pass, serve the project root with any local static
-HTTP server and open `tests/browser-smoke.html`; it imports the bundled font,
-generates all font/icon batches, converts the chart wallpaper, and validates
-the resulting pack in the browser.
+Browser checks use the deterministic local runner and installed Chromium:
+
+```sh
+node tests/run-browser-smoke.mjs wizard-regression.html
+node tests/run-browser-smoke.mjs browser-smoke.html
+```
+
+The runner starts and cleans up its own ephemeral HTTP server and browser
+profile. The full browser smoke test imports the bundled font, generates the
+font/icon batches, converts the chart wallpaper, then exports and verifies a
+theme pack through the six-step flow.
