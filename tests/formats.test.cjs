@@ -230,14 +230,19 @@ test('asset pack validation matches firmware face sizes, glyphs, icons and palet
   assert.deepEqual([...await api.validatePackAssets(manifest, files)], []);
 });
 
-test('bundled official theme has valid BMF batches and normalizes its RGB888 wallpaper to firmware RGB565', () => {
+test('bundled official theme has valid BMF batches and keeps firmware RGB565 big-endian', () => {
   const dir = path.join(__dirname, '../assets/default-theme');
   const source = new Uint8Array(fs.readFileSync(path.join(dir, 'storm-240x240-rgb565be.bin')));
-  assert.equal(source.length, 240 * 240 * 3);
+  assert.equal(source.length, 240 * 240 * 2);
   const wall = api.normalizeOfficialWallpaper(source);
   assert.equal(wall.length, 240 * 240 * 2);
-  const expected = ((source[0] >> 3) << 11) | ((source[1] >> 2) << 5) | (source[2] >> 3);
-  assert.deepEqual([...wall.slice(0, 2)], [expected >> 8, expected & 255]);
+  assert.deepEqual(wall, source, 'existing RGB565 wallpaper is not converted twice');
+  const rgb888 = new Uint8Array(240 * 240 * 3);
+  rgb888.set([255, 0, 0, 0, 255, 0, 0, 0, 255]);
+  const converted = api.normalizeOfficialWallpaper(rgb888);
+  assert.deepEqual([...converted.slice(0, 6)], [0xf8, 0x00, 0x07, 0xe0, 0x00, 0x1f],
+    'RGB888 red, green and blue convert to big-endian RGB565 in channel order');
+  assert.deepEqual([...wall.slice(0, 2)], [source[0], source[1]]);
   for (const file of fs.readdirSync(dir).filter(name => name.endsWith('.bmf'))) {
     const batch = api.validateBmf(new Uint8Array(fs.readFileSync(path.join(dir, file))));
     assert.equal(batch.valid, true, `${file} must be valid firmware BMF`);

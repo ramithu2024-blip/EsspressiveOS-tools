@@ -1,4 +1,6 @@
-const CACHE = 'espos-asset-studio-v9';
+const CACHE = 'espos-asset-studio-v10';
+const CACHE_PREFIX = 'espos-asset-studio-v';
+const WALLPAPER = new URL('./assets/default-theme/storm-240x240-rgb565be.bin', self.registration.scope).href;
 const DEFAULT_THEME = [
   'storm-240x240-rgb565be.bin',
   'font-clock-d338f62fc5a5fb2a3dc7ea5326589fd3adda67c86ed656dc3cec6210de9b45bd.bmf',
@@ -31,10 +33,23 @@ const CORE = [
   ...DEFAULT_THEME,
 ];
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(CORE)).then(() => self.skipWaiting()));
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE);
+    const oldNames = (await caches.keys()).filter(name => name.startsWith(CACHE_PREFIX) && name !== CACHE);
+    for (const name of oldNames) {
+      const previous = await caches.open(name);
+      for (const request of await previous.keys()) {
+        if (request.url === WALLPAPER || await cache.match(request)) continue;
+        const response = await previous.match(request);
+        if (response) await cache.put(request, response);
+      }
+    }
+    await cache.addAll(CORE);
+    await self.skipWaiting();
+  })());
 });
 self.addEventListener('activate', event => {
-  event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key !== CACHE).map(key => caches.delete(key)))).then(() => self.clients.claim()));
+  event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key.startsWith(CACHE_PREFIX) && key !== CACHE).map(key => caches.delete(key)))).then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', event => {
   const request = event.request;

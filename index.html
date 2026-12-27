@@ -27,6 +27,7 @@
     <aside class="preview-rail" id="preview-rail" aria-label="Physical display preview">
       <div class="preview-sticky">
         <div class="preview-title"><b>Device preview</b><span id="preview-source">Official EspOS theme</span></div>
+        <div id="preview-stage-controls" class="preview-stage-controls" hidden aria-label="Preview customization section"><button type="button" data-preview-stage="clock">Clock</button><button type="button" data-preview-stage="date">Date</button><button type="button" data-preview-stage="icons">Icons</button><span id="preview-stage-description"></span></div>
         <div class="device-shell"><div class="device-screen"><canvas id="sim" width="240" height="240" aria-label="Exact 240 by 240 RGB565 and BMF preview"></canvas></div></div>
         <div class="preview-state"><label>Wi-Fi state<select id="wifi-state"><option value="connected">Connected</option><option value="secured">Secured</option><option value="open">Open network</option><option value="searching">Connecting</option><option value="disconnected">Disconnected</option><option value="unconfigured">Not configured</option></select></label><label>Companion<select id="companion-state"><option value="connected">Connected</option><option value="disconnected">Disconnected</option></select></label></div>
         <div class="preview-foot"><span id="preview-font-status">Loading official BMF assets…</span><button type="button" class="text-button" id="preview-reset-all">Reset all</button></div>

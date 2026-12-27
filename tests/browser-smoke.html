@@ -34,16 +34,18 @@ frame.addEventListener('load',async()=>{try{
   const wallBytes=w.EspOSFormat.normalizeOfficialWallpaper(new Uint8Array(await (await fetch('../assets/default-theme/storm-240x240-rgb565be.bin')).arrayBuffer()));
   const wall565=(wallBytes[0]<<8)|wallBytes[1],wallRgb=[(wall565>>11&31)*255/31,(wall565>>5&63)*255/63,(wall565&31)*255/31];
   if(Math.abs(defaultPixels[0]-wallRgb[0])>1||Math.abs(defaultPixels[1]-wallRgb[1])>1||Math.abs(defaultPixels[2]-wallRgb[2])>1)throw Error('preview background differs from normalized official RGB565 wallpaper');
-  const connectedPixels=previewCtx.getImageData(0,0,240,240).data;d.getElementById('wifi-state').value='searching';d.getElementById('wifi-state').dispatchEvent(new w.Event('input',{bubbles:true}));
-  const searchingPixels=previewCtx.getImageData(0,0,240,240).data;if(connectedPixels.every((v,i)=>v===searchingPixels[i]))throw Error('actual BMF Wi-Fi state glyph did not change the raster');
-  d.getElementById('wifi-state').value='connected';d.getElementById('wifi-state').dispatchEvent(new w.Event('input',{bubbles:true}));
-  log('Persistent 240×240 preview uses the official RGB565 wallpaper and official BMF state glyphs');
+  const connectedPixels=previewCtx.getImageData(0,0,240,240).data,wallPreview=w.EspOSFormat.rgb565(previewCtx.getImageData(0,0,240,240),true);if(!wallPreview.every((v,i)=>v===wallBytes[i]))throw Error('wallpaper step preview contains a non-wallpaper layer');
+  log('Wallpaper step preview shows only the official RGB565 wallpaper');
   log('Three-choice landing and guided theme flow opened: '+!!d.querySelector('#wallpaper.shown'));
   if(!d.querySelector('#wallpaper.shown'))throw Error('wizard start failed');
   if(d.querySelector('.wizard-progress').getAttribute('aria-valuenow')!=='1')throw Error('wizard progress is not announced accessibly');
- d.querySelector('[data-tab="theme"]').click();
- log('Theme route mounted: '+!!d.querySelector('#theme.shown'));
- if(!d.querySelector('#theme.shown'))throw Error('theme route failed');
+  d.querySelector('[data-tab="theme"]').click();
+  log('Theme route mounted: '+!!d.querySelector('#theme.shown'));
+  if(!d.querySelector('#theme.shown'))throw Error('theme route failed');
+  d.getElementById('wifi-state').value='searching';d.getElementById('wifi-state').dispatchEvent(new w.Event('input',{bubbles:true}));
+  const searchingPixels=previewCtx.getImageData(0,0,240,240).data;if(connectedPixels.every((v,i)=>v===searchingPixels[i]))throw Error('actual BMF Wi-Fi state glyph did not change the raster on the complete-theme step');
+  d.getElementById('wifi-state').value='connected';d.getElementById('wifi-state').dispatchEvent(new w.Event('input',{bubbles:true}));
+  log('Complete-theme preview uses the official BMF Wi-Fi state glyphs');
  const response=await fetch('../assets/fonts/FantasqueSansMNerdFontMono-Regular.ttf');
  const font=await response.arrayBuffer();
  for(const id of ['font-clock','font-date']){const input=d.getElementById(id),transfer=new w.DataTransfer();transfer.items.add(new w.File([font],id+'.ttf',{type:'font/ttf'}));input.files=transfer.files;input.dispatchEvent(new w.Event('change',{bubbles:true}))}
