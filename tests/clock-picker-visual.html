@@ -1,0 +1,84 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>EspOS clock picker visual</title>
+<style>
+  *{box-sizing:border-box}body{margin:0;background:#15191c;color:#dbe5e2;font:13px system-ui}
+  #result{margin:0;padding:8px 14px;height:52px;overflow:auto;white-space:pre-wrap}
+  iframe{display:block;width:100%;height:calc(100vh - 52px);border:0;background:#191d20}
+</style>
+<pre id="result">Preparing live BMF clock preview…</pre>
+<iframe id="studio" src="../index.html"></iframe>
+<script>
+const result=document.querySelector('#result'),frame=document.querySelector('#studio');
+function check(ok,message){if(!ok)throw Error(message);result.textContent+=`\n✓ ${message}`}
+function pixelsChanged(a,b){return a.some((value,index)=>value!==b[index])}
+function waitFor(fn,label,timeout=12000){return new Promise((resolve,reject)=>{const start=Date.now(),poll=()=>{if(fn())resolve();else if(Date.now()-start>=timeout)reject(Error(`Timed out: ${label}`));else setTimeout(poll,30)};poll()})}
+frame.addEventListener('load',async()=>{try{
+  const w=frame.contentWindow,d=w.document;
+  await waitFor(()=>d.querySelector('#preview-font-status')?.textContent.includes('Official BMF'),'official BMF assets');
+  d.querySelector('[data-action="create"]').click();
+  await waitFor(()=>d.querySelector('#wallpaper.shown'),'wizard startup');
+  const originalColon=w.EspOSFormat.bmfRecords(w.EspOSFormat.getClockBmf()).get(58);
+  let originalInkLeft=originalColon.w,originalInkRight=-1;
+  for(let y=0;y<originalColon.h;y++)for(let x=0;x<originalColon.w;x++){const n=y*originalColon.w+x,a=(originalColon.alpha[n>>1]>>((n&1)?0:4))&15;if(a){originalInkLeft=Math.min(originalInkLeft,x);originalInkRight=Math.max(originalInkRight,x)}}
+  check(originalInkRight-originalInkLeft>=5,'wizard restore keeps the official BMF colon instead of regenerating an unchanged font');
+  d.querySelector('[data-wall-mode="solid"]').click();
+  const wall=d.querySelector('#wall-color-hex');wall.value='#000000';wall.dispatchEvent(new w.Event('input',{bubbles:true}));
+  await waitFor(()=>d.querySelector('#wall-canvas').getContext('2d').getImageData(0,0,1,1).data[0]===0,'black pixel-buffer background');
+  d.querySelector('[data-tab="clock-settings"]').click();await waitFor(()=>d.querySelector('#clock-settings.shown'),'Clock step with official BMF');
+  d.querySelector('#show-date').checked=false;d.querySelector('#clock-format').value='24';d.querySelector('#clock-preview-time').value='21:42';d.querySelector('#clock-preview-time').dispatchEvent(new w.Event('input',{bubbles:true}));
+  const beforeFont=d.querySelector('#sim').getContext('2d').getImageData(0,0,240,240).data.slice();
+  d.querySelector('[data-tab="fonts"]').click();
+  await waitFor(()=>d.querySelector('#fonts.shown'),'Typography step');
+  const fontResponse=await w.fetch('../assets/fonts/FantasqueSansMNerdFontMono-Regular.ttf'),fontBytes=await fontResponse.arrayBuffer(),transfer=new w.DataTransfer();
+  transfer.items.add(new w.File([fontBytes],'FantasqueSansMNerdFontMono-Regular.ttf',{type:'font/ttf'}));
+  const fontInput=d.querySelector('#font-clock');fontInput.files=transfer.files;fontInput.dispatchEvent(new w.Event('change',{bubbles:true}));
+  await waitFor(()=>d.querySelector('#font-assets-status').textContent==='Font assets are up to date','customized BMF generation',24000);
+  d.querySelector('[data-tab="clock-settings"]').click();
+  await waitFor(()=>d.querySelector('#clock-settings.shown'),'Clock step');
+  check(d.querySelectorAll('.sidebar [data-wizard-step]').length===7&&d.querySelector('.sidebar [data-tab="clock-settings"]').textContent.includes('Clock'),'sidebar includes and selects the Clock wizard step');
+  check(w.getComputedStyle(d.querySelector('.preview-state')).display==='none','Clock step hides unrelated Wi-Fi and companion controls');
+  d.querySelector('#clock-format').value='24';d.querySelector('#clock-preview-time').value='21:42';d.querySelector('#clock-preview-time').dispatchEvent(new w.Event('input',{bubbles:true}));
+  check(pixelsChanged(beforeFont,d.querySelector('#sim').getContext('2d').getImageData(0,0,240,240).data),'changing the clock font redraws the live preview with the new BMF');
+  const shellWidth=d.querySelector('.device-shell').getBoundingClientRect().width,minimum=w.innerWidth>1180?350:150;
+  check(shellWidth>=minimum,`live device preview scales to available width (${Math.round(shellWidth)}px at ${w.innerWidth}px viewport)`);
+  d.querySelector('#show-date').checked=false;
+  const file=w.EspOSFormat.getClockBmf(),records=w.EspOSFormat.bmfRecords(file),smallRecords=w.EspOSFormat.bmfRecords(w.EspOSFormat.getMeridiemBmf()),colon=records.get(58);
+  check(!!colon&&[...'0123456789:'].every(ch=>records.has(ch.codePointAt(0))),'active clock BMF includes all digits and the colon glyph');
+  let colonInkLeft=colon.w,colonInkRight=-1;
+  const occupiedRows=[];
+  for(let y=0;y<colon.h;y++)for(let x=0;x<colon.w;x++){const n=y*colon.w+x,a=(colon.alpha[n>>1]>>((n&1)?0:4))&15;if(a){colonInkLeft=Math.min(colonInkLeft,x);colonInkRight=Math.max(colonInkRight,x)}}
+  for(let y=0;y<colon.h;y++)if(Array.from({length:colon.w},(_,x)=>{const n=y*colon.w+x;return (colon.alpha[n>>1]>>((n&1)?0:4))&15}).some(Boolean))occupiedRows.push(y);
+  const rowRuns=occupiedRows.filter((y,i)=>i===0||y>occupiedRows[i-1]+1).length;
+  check(colonInkRight-colonInkLeft>=5,`generated colon glyph has multi-pixel ink width (bearing ${colon.x}, advance ${colon.advance}, local bounds ${colonInkLeft}–${colonInkRight})`);
+  check(rowRuns>=2,`generated colon bitmap contains two separated dot rows (height ${colon.h}, row groups ${rowRuns})`);
+  const canvas=d.querySelector('#sim'),ctx=canvas.getContext('2d'),samples=[['01:05','12'],['21:42','12'],['10:59','12'],['12:00','12'],['23:59','24']];
+  for(const[time,format]of samples){
+    d.querySelector('#clock-format').value=format;d.querySelector('#clock-preview-time').value=time;d.querySelector('#clock-preview-time').dispatchEvent(new w.Event('input',{bubbles:true}));
+    const preview=w.EspOSFormat.previewClock(time,format),ink=w.EspOSFormat.measureBmf(preview.text,records),glyphs=[...preview.text].map(ch=>records.get(ch.codePointAt(0)));
+    check(glyphs.every(Boolean),`firmware-formatted ${time} has complete time glyph coverage`);
+    let centerX=120;if(format==='12'){const meridiem=w.EspOSFormat.measureBmf(preview.meridiem,smallRecords);centerX=w.EspOSFormat.clockGroupLayout(ink,meridiem,120,8).clockCenter}
+    const originX=centerX-Math.floor(ink.w/2)-ink.x,colonPen=glyphs[0].advance+glyphs[1].advance,image=ctx.getImageData(0,0,240,240);let expected=0,visible=0,minX=240,minY=240,maxX=-1,maxY=-1;
+    for(let y=0;y<colon.h;y++)for(let x=0;x<colon.w;x++){const n=y*colon.w+x,a=(colon.alpha[n>>1]>>((n&1)?0:4))&15;if(a<5)continue;expected++;const px=originX+colonPen+colon.x+x,py=120+colon.y+y;if(px<0||px>=240||py<0||py>=240)continue;minX=Math.min(minX,px);maxX=Math.max(maxX,px);minY=Math.min(minY,py);maxY=Math.max(maxY,py);const i=(py*240+px)*4;if(image.data[i]||image.data[i+1]||image.data[i+2])visible++}
+    check(expected>0&&visible===expected,`colon pixels for ${time} render in the actual 240×240 buffer (${visible}/${expected})`);
+    check(minX>=0&&maxX<240&&minY>=0&&maxY<240,`firmware-positioned colon bounds for ${time}: (${minX},${minY})–(${maxX},${maxY})`);
+  }
+  d.querySelector('#clock-format').value='24';d.querySelector('#clock-preview-time').value='21:42';d.querySelector('#clock-preview-time').dispatchEvent(new w.Event('input',{bubbles:true}));
+  const color=d.querySelector('#t-clock-color'),baseColor=color.value,beforeColor=ctx.getImageData(0,0,240,240).data.slice();
+  color.value='#ff0000';color.dispatchEvent(new w.Event('input',{bubbles:true}));
+  check(pixelsChanged(beforeColor,ctx.getImageData(0,0,240,240).data),'clock colour changes redraw the live pixel buffer immediately');
+  color.value=baseColor;color.dispatchEvent(new w.Event('input',{bubbles:true}));
+  const position=d.querySelector('#t-clock-x'),basePosition=position.value,beforePosition=ctx.getImageData(0,0,240,240).data.slice();
+  position.value=String(Number(basePosition)+8);position.dispatchEvent(new w.Event('input',{bubbles:true}));
+  check(pixelsChanged(beforePosition,ctx.getImageData(0,0,240,240).data),'clock position changes redraw the live pixel buffer immediately');
+  position.value=basePosition;position.dispatchEvent(new w.Event('input',{bubbles:true}));
+  const size=d.querySelector('#t-clock-size');
+  const beforeSize=ctx.getImageData(0,0,240,240).data.slice();size.value='63';size.dispatchEvent(new w.Event('input',{bubbles:true}));
+  await waitFor(()=>w.EspOSFormat.validateBmf(w.EspOSFormat.getClockBmf()).size===63&&d.querySelector('#font-assets-status').textContent==='Font assets are up to date','clock size BMF update',12000);
+  check(pixelsChanged(beforeSize,ctx.getImageData(0,0,240,240).data),'clock size changes regenerate and redraw the live BMF renderer');
+  size.value='64';size.dispatchEvent(new w.Event('input',{bubbles:true}));
+  await waitFor(()=>w.EspOSFormat.validateBmf(w.EspOSFormat.getClockBmf()).size===64&&d.querySelector('#font-assets-status').textContent==='Font assets are up to date','restored clock size BMF update',12000);
+  check(canvas.width===240&&canvas.height===240,'preview uses a native 240×240 rendering buffer');
+  result.textContent+='\n✓ Visual clock-picker test ready for screenshot';result.className='pass';document.title='PASS — clock picker visual';
+}catch(error){result.className='fail';result.textContent+='\n✕ '+(error.stack||error);document.title='FAIL — clock picker visual'}});
+</script>

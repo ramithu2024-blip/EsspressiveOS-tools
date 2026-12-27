@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
-import { mkdtemp, readFile, rm, stat } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { watch } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { extname, join, resolve, sep } from 'node:path';
@@ -9,9 +9,12 @@ import { fileURLToPath } from 'node:url';
 const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const timeoutMs = Number(process.env.BROWSER_TEST_TIMEOUT_MS || 120_000);
 const chromiumBin = process.env.CHROMIUM_BIN || '/usr/bin/chromium';
-const testPage = process.argv[2] || 'browser-smoke.html';
-if (!['browser-smoke.html', 'wizard-regression.html'].includes(testPage)) {
-  throw new Error('Choose browser-smoke.html or wizard-regression.html.');
+const testPages = process.argv.slice(2);
+if (!testPages.length) testPages.push('browser-smoke.html');
+const testStartedAt = Date.now();
+const allowedPages = new Set(['browser-smoke.html', 'wizard-regression.html', 'clock-picker-visual.html', 'wizard-navigation.html']);
+if (testPages.some(page => !allowedPages.has(page))) {
+  throw new Error('Choose browser-smoke.html, wizard-regression.html, clock-picker-visual.html, or wizard-navigation.html.');
 }
 const mime = new Map([
   ['.css', 'text/css; charset=utf-8'], ['.html', 'text/html; charset=utf-8'],
@@ -92,6 +95,7 @@ async function main() {
   profile = await mkdtemp(join(tmpdir(), 'espos-studio-browser-'));
   browser = spawn(chromiumBin, [
     '--headless=new', '--no-sandbox', '--disable-gpu',
+    ...(process.env.BROWSER_SCREENSHOT_PATH ? ['--window-size=1440,1000'] : []),
     '--remote-debugging-port=0', `--user-data-dir=${profile}`, 'about:blank',
   ], { stdio: 'ignore' });
   const port = await waitForDevToolsFile(profile, browser, 10_000);
@@ -120,45 +124,70 @@ async function main() {
     socket.addEventListener('error', reject, { once: true });
   });
   await send('Page.enable');
-  const loaded = new Promise((resolve, reject) => {
-    const onLoad = () => {
-      clearTimeout(timer);
-      eventWaiters.delete('Page.loadEventFired');
-      resolve();
-    };
-    const timer = setTimeout(() => {
-      eventWaiters.delete('Page.loadEventFired');
-      reject(new Error('Timed out waiting for the browser smoke page to load.'));
-    }, 10_000);
-    eventWaiters.set('Page.loadEventFired', [onLoad]);
-  });
-  await send('Page.navigate', { url: `http://127.0.0.1:${address.port}/tests/${testPage}` });
-  await loaded;
   await send('Runtime.enable');
-  const evaluation = await send('Runtime.evaluate', {
-    expression: `new Promise(resolve => {
-      const snapshot = () => ({ title: document.title, log: document.querySelector('#out, #result')?.textContent || '' });
-      const complete = () => /^(PASS|FAIL) — (EspOS Studio browser smoke|wizard regression)$/.test(document.title);
-      if (complete()) return resolve(snapshot());
-      const observer = new MutationObserver(() => {
-        if (complete()) { observer.disconnect(); clearTimeout(timer); resolve(snapshot()); }
+  for (let pageIndex = 0; pageIndex < testPages.length; pageIndex++) {
+    const testPage = testPages[pageIndex];
+    const pageStartedAt = Date.now();
+    const loaded = new Promise((resolve, reject) => {
+      const onLoad = () => {
+        clearTimeout(timer);
+        eventWaiters.delete('Page.loadEventFired');
+        resolve();
+      };
+      const timer = setTimeout(() => {
+        eventWaiters.delete('Page.loadEventFired');
+        reject(new Error(`Timed out loading ${testPage}.`));
+      }, 10_000);
+      eventWaiters.set('Page.loadEventFired', [onLoad]);
+    });
+    await send('Page.navigate', { url: `http://127.0.0.1:${address.port}/tests/${testPage}` });
+    await loaded;
+    const evaluation = await send('Runtime.evaluate', {
+      expression: `new Promise(resolve => {
+        const snapshot = () => ({ title: document.title, log: document.querySelector('#out, #result')?.textContent || '' });
+        const complete = () => /^(PASS|FAIL) — (EspOS Studio browser smoke|wizard regression|clock picker visual|wizard navigation)$/.test(document.title);
+        if (complete()) return resolve(snapshot());
+        const observer = new MutationObserver(() => {
+          if (complete()) { observer.disconnect(); clearTimeout(timer); resolve(snapshot()); }
+        });
+        observer.observe(document.querySelector('title'), { childList: true, subtree: true });
+        const timer = setTimeout(() => { observer.disconnect(); resolve({ ...snapshot(), title: 'TIMEOUT — browser smoke exceeded its deadline' }); }, ${timeoutMs});
+      })`,
+      awaitPromise: true,
+      returnByValue: true,
+    });
+    const result = evaluation.result?.result?.value;
+    if (!result || typeof result.title !== 'string') {
+      throw new Error(`${testPage} returned an invalid result: ${JSON.stringify(evaluation.result || evaluation)}`);
+    }
+    console.log(result.log);
+    if (!result.title.startsWith('PASS')) {
+      console.error(result.title);
+      process.exitCode = 1;
+    } else {
+      console.log(result.title);
+    }
+    console.log(`${testPage} duration: ${((Date.now() - pageStartedAt) / 1000).toFixed(2)}s`);
+    if (pageIndex + 1 < testPages.length) {
+      await send('Runtime.evaluate', {
+        expression: `(async () => {
+          localStorage.clear();
+          await Promise.all((await caches.keys()).map(key => caches.delete(key)));
+          await Promise.all((await navigator.serviceWorker.getRegistrations()).map(registration => registration.unregister()));
+          const databases = await indexedDB.databases();
+          await Promise.all(databases.map(database => new Promise(resolve => {
+            const request = indexedDB.deleteDatabase(database.name);
+            request.onsuccess = request.onerror = request.onblocked = resolve;
+          })));
+        })()`,
+        awaitPromise: true,
       });
-      observer.observe(document.querySelector('title'), { childList: true, subtree: true });
-      const timer = setTimeout(() => { observer.disconnect(); resolve({ ...snapshot(), title: 'TIMEOUT — browser smoke exceeded its deadline' }); }, ${timeoutMs});
-    })`,
-    awaitPromise: true,
-    returnByValue: true,
-  });
-  const result = evaluation.result?.result?.value;
-  if (!result || typeof result.title !== 'string') {
-    throw new Error(`Browser test returned an invalid result: ${JSON.stringify(evaluation.result || evaluation)}`);
+    }
   }
-  console.log(result.log);
-  if (!result.title.startsWith('PASS')) {
-    console.error(result.title);
-    process.exitCode = 1;
-  } else {
-    console.log(result.title);
+  if (process.env.BROWSER_SCREENSHOT_PATH) {
+    const capture = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true });
+    await writeFile(resolve(process.env.BROWSER_SCREENSHOT_PATH), Buffer.from(capture.result.data, 'base64'));
+    console.log(`Screenshot saved: ${resolve(process.env.BROWSER_SCREENSHOT_PATH)}`);
   }
   if (serverErrors.length) throw serverErrors[0];
 }
@@ -169,6 +198,7 @@ try {
   console.error(error.stack || error.message);
   process.exitCode = 1;
 } finally {
+  console.log(`Browser test duration: ${((Date.now() - testStartedAt) / 1000).toFixed(2)}s`);
   socket?.close();
   if (browser && browser.exitCode === null) {
     browser.kill('SIGTERM');
