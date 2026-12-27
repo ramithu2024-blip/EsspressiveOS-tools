@@ -40,7 +40,9 @@ frame.addEventListener('load',async()=>{try{
   if(!d.querySelector('#wallpaper.shown'))throw Error('wizard start failed');
   if(d.querySelector('.wizard-progress').getAttribute('aria-valuenow')!=='1')throw Error('wizard progress is not announced accessibly');
    if(d.querySelector('.hosting-note')===null||d.querySelector('.layout-advanced').open)throw Error('first-time hosting guidance or collapsed layout defaults are missing');
-   d.getElementById('wizard-next').click();await waitFor(()=>d.querySelector('#fonts.shown'),'Step 2 typography');
+    d.getElementById('wizard-next').click();await waitFor(()=>d.querySelector('#clock-settings.shown'),'Step 2 clock');
+    if(d.querySelector('#wizard-step-label').textContent!=='Step 2 of 7 · Clock')throw Error('wizard progress did not enter the dedicated Clock step');
+    d.getElementById('wizard-next').click();await waitFor(()=>d.querySelector('#fonts.shown'),'Step 3 typography');
    const response=await fetch('../assets/fonts/FantasqueSansMNerdFontMono-Regular.ttf');
    const font=await response.arrayBuffer();
    for(const id of ['font-clock','font-date']){const input=d.getElementById(id),transfer=new w.DataTransfer();transfer.items.add(new w.File([font],id+'.ttf',{type:'font/ttf'}));input.files=transfer.files;input.dispatchEvent(new w.Event('change',{bubbles:true}))}
@@ -90,7 +92,7 @@ frame.addEventListener('load',async()=>{try{
    if(!settings.original_wallpaper_url.endsWith('/assets/probe-original.png'))throw Error('original wallpaper URL does not match exported assets directory');
    if(d.getElementById('manifest-url-copy').value!=='https://raw.githubusercontent.com/example/theme/main/assets/appearance.json')throw Error('copyable manifest URL is incorrect');
    if(d.getElementById('install-command-copy').value!=='manifest https://raw.githubusercontent.com/example/theme/main/assets/appearance.json')throw Error('Tether command is incorrect');
-     log('Six-step wizard exports exact repository paths and displays the Tether install command');
+    log('Seven-step wizard exports exact repository paths and displays the Tether install command');
      d.querySelector('[data-tab="advanced"]').click();
      const importResult=d.getElementById('advanced-builder-result'),zipInput=d.getElementById('zip-file'),zipTransfer=new w.DataTransfer();importResult.className='result';importResult.textContent='';zipTransfer.items.add(new w.File([zip],'round-trip.zip',{type:'application/zip'}));zipInput.files=zipTransfer.files;zipInput.dispatchEvent(new w.Event('change',{bubbles:true}));
       await waitFor(()=>importResult.textContent.includes('Imported')||importResult.classList.contains('bad'),'ZIP import round-trip',30000);

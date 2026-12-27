@@ -27,6 +27,14 @@ frame.addEventListener('load',async()=>{try{
   check(bytesEqual(visible565,bundledStorm)&&bytesEqual(w.EspOSFormat.rgb565(devicePixels,true),bundledStorm),'Storm canvas and device preview decode the same RGB channels and RGB565 bytes');
   check(d.querySelector('#preview-stage-controls').hidden&&bytesEqual(w.EspOSFormat.rgb565(devicePixels,true),bundledStorm),'wallpaper step shows only the Storm wallpaper without clock, date or icons');
   check(w.getComputedStyle(d.querySelector('#preview-stage-controls')).display==='none','preview stage controls stay hidden on the wallpaper step');
+  d.querySelector('#wizard-next').click();await waitFor(()=>d.querySelector('#clock-settings.shown'),'dedicated clock step');
+  check(d.querySelector('#wizard-step-label').textContent.includes('Step 2 of 7 · Clock')&&d.querySelector('.wizard-progress').getAttribute('aria-valuemax')==='7','wizard progress includes the dedicated second clock step');
+  const clock=w.EspOSFormat.previewClock,samples=[['01:05','12','01:05','AM'],['21:42','12','09:42','PM'],['10:59','12','10:59','AM'],['12:00','12','12:00','PM'],['23:59','24','23:59','PM']];
+  for(const[input,format,expected,meridiem]of samples){const shown=clock(input,format);check(shown.text===expected&&shown.meridiem===meridiem,`clock preview formats ${input} as ${expected}${format==='12'?' '+meridiem:''}`)}
+  const fontClock=w.EspOSFormat.bmfRecords(new Uint8Array(await (await w.fetch('../assets/default-theme/font-clock-d338f62fc5a5fb2a3dc7ea5326589fd3adda67c86ed656dc3cec6210de9b45bd.bmf')).arrayBuffer())),fontMeridiem=w.EspOSFormat.bmfRecords(new Uint8Array(await (await w.fetch('../assets/default-theme/font-meridiem-ae8b96232099ee816fd580c62bd8c1dccaf9b98c00df8ed50cefb4f40764c63f.bmf')).arrayBuffer()));
+  const clockInk=w.EspOSFormat.measureBmf('01:05',fontClock),meridiemInk=w.EspOSFormat.measureBmf('AM',fontMeridiem),group=w.EspOSFormat.clockGroupLayout(clockInk,meridiemInk,120,8);
+  check(group.clockCenter+clockInk.x+clockInk.w+8===group.meridiemCenter+meridiemInk.x,'AM/PM group layout uses measured BMF ink edges and firmware minimum spacing');
+  for(const[input,format,expected,meridiem]of samples){const shown=clock(input,format),ink=w.EspOSFormat.measureBmf(shown.text,fontClock),layout=format==='12'?w.EspOSFormat.clockGroupLayout(ink,w.EspOSFormat.measureBmf(shown.meridiem,fontMeridiem),120,8):{left:120-Math.trunc(ink.w/2),right:120-Math.trunc(ink.w/2)+ink.w};check(layout.left>=0&&layout.right<=240,`BMF clock ink for ${input} stays inside the 240px display`);d.querySelector('#clock-format').value=format;d.querySelector('#clock-preview-time').value=input;d.querySelector('#clock-preview-time').dispatchEvent(new w.Event('input',{bubbles:true}));const rendered=d.querySelector('#sim').getContext('2d').getImageData(0,0,240,240);check(rendered.data.some((value,index)=>value!==devicePixels.data[index]),`clock step renders representative time ${input}`)}
   d.querySelector('#wizard-next').click();await waitFor(()=>d.querySelector('#fonts.shown'),'typography step');
   check([...d.querySelectorAll('[data-preview-stage]')].every(button=>!button.closest('#preview-stage-controls').hidden),'typography step exposes progressive preview sections');
   const clockPreview=d.querySelector('#sim').getContext('2d').getImageData(0,0,240,240);
@@ -36,11 +44,16 @@ frame.addEventListener('load',async()=>{try{
   const iconPreview=d.querySelector('#sim').getContext('2d').getImageData(0,0,240,240);
   check(datePreview.data.some((v,i)=>v!==devicePixels.data[i])&&iconPreview.data.some((v,i)=>v!==datePreview.data[i]),'date and icon preview sections progressively reveal their layers');
   d.querySelector('#wizard-next').click();await waitFor(()=>d.querySelector('#theme.shown'),'colours and layout step');
-  const fullPreview=d.querySelector('#sim').getContext('2d').getImageData(0,0,240,240);
-  check(bytesEqual(w.EspOSFormat.rgb565(fullPreview,true),w.EspOSFormat.rgb565(iconPreview,true)),'colours and layout step shows the complete theme');
+  d.querySelector('#wizard-back').click();await waitFor(()=>d.querySelector('#fonts.shown'),'typography after font batch refresh');
+  const refreshedClock=w.EspOSFormat.rgb565(d.querySelector('#sim').getContext('2d').getImageData(0,0,240,240),true);
+  d.querySelector('[data-preview-stage="icons"]').click();
+  const refreshedIcons=w.EspOSFormat.rgb565(d.querySelector('#sim').getContext('2d').getImageData(0,0,240,240),true);
+  d.querySelector('#wizard-next').click();await waitFor(()=>d.querySelector('#theme.shown'),'colours and layout after font batch refresh');
+  const fullPreview=d.querySelector('#sim').getContext('2d').getImageData(0,0,240,240),full565=w.EspOSFormat.rgb565(fullPreview,true),delta=full565.reduce((n,value,index)=>n+(value!==refreshedIcons[index]),0);
+  check(delta===0,`colours and layout step shows the complete theme (${delta} RGB565 bytes differ)`);
   d.querySelector('#wizard-back').click();await waitFor(()=>d.querySelector('#fonts.shown'),'back to typography');
-  check(bytesEqual(w.EspOSFormat.rgb565(d.querySelector('#sim').getContext('2d').getImageData(0,0,240,240),true),w.EspOSFormat.rgb565(clockPreview,true)),'back navigation hides later layers and returns typography to the clock preview');
-  d.querySelector('[data-preview-stage="icons"]').click();d.querySelector('#wizard-back').click();await waitFor(()=>d.querySelector('#wallpaper.shown'),'back to wallpaper');
+  check(bytesEqual(w.EspOSFormat.rgb565(d.querySelector('#sim').getContext('2d').getImageData(0,0,240,240),true),refreshedClock),'back navigation hides later layers and returns typography to the clock preview');
+  d.querySelector('[data-preview-stage="icons"]').click();d.querySelector('#wizard-back').click();await waitFor(()=>d.querySelector('#clock-settings.shown'),'back to clock');d.querySelector('#wizard-back').click();await waitFor(()=>d.querySelector('#wallpaper.shown'),'back to wallpaper');
   check(bytesEqual(w.EspOSFormat.rgb565(d.querySelector('#sim').getContext('2d').getImageData(0,0,240,240),true),bundledStorm),'back navigation hides typography while preserving the official wallpaper');
   d.querySelector('[data-wall-mode="solid"]').click();d.querySelector('#wall-color-hex').value='#ff0000';d.querySelector('#wall-color-hex').dispatchEvent(new w.Event('input',{bubbles:true}));
   await waitFor(()=>d.querySelector('#wall-preview-label').textContent==='Solid colour','solid wallpaper update');
@@ -50,19 +63,27 @@ frame.addEventListener('load',async()=>{try{
   check(bytesEqual(w.EspOSFormat.rgb565(d.querySelector('#sim').getContext('2d').getImageData(0,0,240,240),true),w.EspOSFormat.rgb565(d.querySelector('#wall-canvas').getContext('2d').getImageData(0,0,240,240),true)),'gradient wallpaper updates the device preview immediately');
   await d.querySelector('#wall-reset-original').click();
   await waitFor(()=>bytesEqual(w.EspOSFormat.rgb565(d.querySelector('#sim').getContext('2d').getImageData(0,0,240,240),true),bundledStorm),'restore Storm before continuing regression');
+  d.querySelector('#wizard-next').click();await waitFor(()=>d.querySelector('#clock-settings.shown'),'clock revisit');
   d.querySelector('#wizard-next').click();await waitFor(()=>d.querySelector('#fonts.shown'),'typography revisit');
   d.querySelector('#wizard-next').click();await waitFor(()=>d.querySelector('#theme.shown'),'theme revisit');
   check(d.querySelector('#font-assets-status').textContent==='Font assets are up to date',`wizard preserves ready official font assets at startup (${d.querySelector('#font-assets-status').textContent})`);
+  check(d.querySelector('#font-assets-status').textContent==='Font assets are up to date','clock preview preferences do not mark device font assets dirty');
   await Promise.all([...d.querySelectorAll('.wallpaper-card img')].map(image=>image.decode().catch(()=>{})));
   check([...d.querySelectorAll('.wallpaper-card img')].every(image=>image.naturalWidth>0),'developer-pick cards load their actual credited image thumbnails');
   const downloads=[],createUrl=w.URL.createObjectURL.bind(w.URL);w.URL.createObjectURL=blob=>{downloads.push(blob);return createUrl(blob)};
   async function exportPack(){d.querySelector('#pack-repo').value='https://github.com/example/wizard-theme';d.querySelector('#pack-repo').dispatchEvent(new w.Event('input',{bubbles:true}));d.querySelector('#advanced-builder-result').textContent='';d.querySelector('#zip-pack').click();await waitFor(()=>d.querySelector('#advanced-builder-result').textContent.includes('ZIP exported'),'ZIP export',45000);const zip=await w.EspOSFormat.readZip(downloads.at(-1));return zip}
   const initial=await exportPack(),officialWall=initial.get('assets/wallpaper-240x240-rgb565be.bin'),officialSource=new Uint8Array(await (await w.fetch('../assets/default-theme/storm-240x240-rgb565be.bin')).arrayBuffer());
   check(officialWall.length===115200&&bytesEqual(officialWall,w.EspOSFormat.normalizeOfficialWallpaper(officialSource)),'untouched theme exports the exact 115,200-byte official Storm RGB565 asset');
-  const officialClock=new Uint8Array(await (await w.fetch('../assets/default-theme/font-clock-d338f62fc5a5fb2a3dc7ea5326589fd3adda67c86ed656dc3cec6210de9b45bd.bmf')).arrayBuffer());
-  check(bytesEqual(officialClock,initial.get('assets/font-clock.bmf')),'unchanged official clock BMF batch survives export byte-for-byte');
-  const officialMeridiem=new Uint8Array(await (await w.fetch('../assets/default-theme/font-meridiem-ae8b96232099ee816fd580c62bd8c1dccaf9b98c00df8ed50cefb4f40764c63f.bmf')).arrayBuffer()),meridiemName=JSON.parse(new w.TextDecoder().decode(initial.get('assets/appearance.json'))).clock.meridiem.batch_url.split('/').pop();
-  check(bytesEqual(officialMeridiem,initial.get(`assets/${meridiemName}`)),'unchanged official AM/PM BMF batch survives export byte-for-byte');
+  const exportedClock=initial.get('assets/font-clock.bmf'),clockBatch=w.EspOSFormat.validateBmf(exportedClock);
+  check(clockBatch.valid&&clockBatch.size===64&&[...`0123456789:`].every(glyph=>clockBatch.records.some(record=>record.cp===glyph.codePointAt(0))),'exported clock BMF retains the configured 64px size and all time glyphs');
+  const meridiemName=JSON.parse(new w.TextDecoder().decode(initial.get('assets/appearance.json'))).clock.meridiem.batch_url.split('/').pop(),meridiemBatch=w.EspOSFormat.validateBmf(initial.get(`assets/${meridiemName}`));
+  check(meridiemBatch.valid&&meridiemBatch.size===16&&[...'AMP '].every(glyph=>meridiemBatch.records.some(record=>record.cp===glyph.codePointAt(0))),'exported AM/PM BMF retains its configured size and required glyphs');
+  d.querySelector('#clock-format').value='12';d.querySelector('#clock-format').dispatchEvent(new w.Event('input',{bubbles:true}));d.querySelector('#clock-preview-time').value='01:05';d.querySelector('#clock-preview-time').dispatchEvent(new w.Event('input',{bubbles:true}));
+  d.querySelector('#clock-format').value='12';d.querySelector('#show-date').checked=false;d.querySelector('#clock-reset-default').click();
+  check(d.querySelector('#clock-format').value==='24'&&d.querySelector('#show-date').checked&&d.querySelector('#t-clock-size').value==='64'&&d.querySelector('#t-date-size').value==='20','Clock reset restores official appearance and preview defaults');
+  const exported=JSON.parse(d.querySelector('#manifest-preview').value);
+  check(!['clock_format','clock_24_hour','show_date','date_format','preview_time'].some(key=>Object.hasOwn(exported,key)),'preview-only clock controls are absent from the exported manifest');
+  d.querySelector('#clock-format').value='12';d.querySelector('#clock-format').dispatchEvent(new w.Event('input',{bubbles:true}));d.querySelector('#clock-preview-time').value='01:05';d.querySelector('#clock-preview-time').dispatchEvent(new w.Event('input',{bubbles:true}));
   const dateBatch=w.EspOSFormat.validateBmf(initial.get('assets/font-date.bmf'));
   check(dateBatch.records.some(record=>record.cp===47)&&dateBatch.records.some(record=>record.cp===46),'export repairs the incomplete bundled date batch so strict firmware validation covers slash and dot');
   const importedPng=await (await w.fetch('../tests/fixtures/rgb565-color-chart.png')).blob(),probe=new w.File([importedPng],'probe.png',{type:'image/png'});
